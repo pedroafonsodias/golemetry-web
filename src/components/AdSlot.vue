@@ -42,8 +42,9 @@ async function render() {
 }
 
 onMounted(render)
-watch(() => settings.adsConsent, render)
-watch(() => settings.adsRemoved, render)
+// Post-flush: the host only exists after the consent v-if has rendered.
+watch(() => settings.adsConsent, render, { flush: 'post' })
+watch(() => settings.adsRemoved, render, { flush: 'post' })
 </script>
 
 <template>

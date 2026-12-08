@@ -68,17 +68,35 @@ The client uses the same endpoints as the Android app:
 
 **AdMob is mobile-only** — it cannot render on the web. The web build therefore supports Google
 AdSense / Ad Manager, while the AdMob unit IDs stay in `src/config/ads.ts` as placeholders so both
-clients can later share one ad account.
+clients can later be wired to the same account.
 
-- `VITE_ADS_ENABLED=false` keeps every ad request off.
-- `VITE_ADSENSE_CLIENT` / `VITE_ADSENSE_SLOT` are placeholders
-  (`ca-pub-0000000000000000` / `0000000000`) until the real units exist.
-- In development a labelled placeholder shows where the ad will go; in production nothing renders
-  while ads are disabled.
-- A small consent banner stores the choice in the browser before any ad script is loaded.
+### Web (AdSense / Ad Manager)
 
-Replace the placeholder IDs in `src/config/ads.ts` (and the env vars) when the new AdMob/AdSense
-account is ready.
+- `VITE_ADS_ENABLED=false` keeps every ad request off. The production build currently ships
+  disabled, so no AdSense script, consent banner or empty ad box loads.
+- `VITE_ADSENSE_CLIENT` / `VITE_ADSENSE_SLOT` default to placeholders
+  (`ca-pub-0000000000000000` / `0000000000`).
+- One fallback slot is used by every placement; `VITE_ADSENSE_SLOT_HOME`,
+  `_MATCHES`, `_AI`, `_BETS` can override each placement when real units exist.
+- Slots are on Home, Matches, Match detail, AI and Bets; Top 5 never shows ads.
+- A labelled dashed placeholder is visible in development, or in production with
+  `VITE_ADS_SHOW_PLACEHOLDER=true`.
+- The consent banner stores the choice before the AdSense script is loaded.
+- **Before enabling ads in the EEA**, replace the simple banner with a Google-certified CMP
+  (Funding Choices / Ad Manager) — AdSense requires it for personalised ads.
+- Gitea Actions reads `GOLEMETRY_ADS_ENABLED`, `GOLEMETRY_ADSENSE_CLIENT` and
+  `GOLEMETRY_ADSENSE_SLOT` from repository secrets. Missing/empty secrets leave ads disabled,
+  so the build is safe until the units exist.
+
+### Android (AdMob)
+
+- Real AdMob IDs live in `app/src/main/res/values/config.xml`
+  (`ca-app-pub-4469564826374044…`): app id, rewarded, interstitial, app-open and native.
+- UMP consent is requested before `MobileAds.initialize`; if consent cannot be obtained, no ad
+  request is made and the content gate falls back to unlocking without a video.
+- Facebook is kept for install attribution but `setAutoLogAppEventsEnabled` runs only after
+  consent.
+- “Remove ads” is the Play billing purchase (`golemetry_remove_ads`); it is Android-only.
 
 ## Deployment (Gitea Actions)
 

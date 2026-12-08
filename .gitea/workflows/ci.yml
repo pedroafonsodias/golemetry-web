@@ -43,9 +43,11 @@ jobs:
       - name: Build
         env:
           VITE_API_BASE: /api
-          VITE_ADS_ENABLED: "false"
-          VITE_ADSENSE_CLIENT: ca-pub-0000000000000000
-          VITE_ADSENSE_SLOT: "0000000000"
+          # Empty until the real units exist; ads.ts falls back to the
+          # placeholder client/slot and enabled=false.
+          VITE_ADS_ENABLED: ${{ secrets.GOLEMETRY_ADS_ENABLED }}
+          VITE_ADSENSE_CLIENT: ${{ secrets.GOLEMETRY_ADSENSE_CLIENT }}
+          VITE_ADSENSE_SLOT: ${{ secrets.GOLEMETRY_ADSENSE_SLOT }}
         run: |
           set -eu
           cd "/tmp/build/$GITHUB_RUN_ID/repo"

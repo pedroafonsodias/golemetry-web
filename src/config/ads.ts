@@ -13,11 +13,13 @@ export const ADS = {
   enabled: import.meta.env.VITE_ADS_ENABLED === 'true',
   provider: 'adsense' as const,
   client: import.meta.env.VITE_ADSENSE_CLIENT || 'ca-pub-0000000000000000',
+  // One fallback slot until the real ad units exist; each placement can be
+  // given its own unit without touching the component.
   slots: {
-    home: import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
-    matches: '0000000000',
-    ai: '0000000000',
-    bets: '0000000000',
+    home: import.meta.env.VITE_ADSENSE_SLOT_HOME || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
+    matches: import.meta.env.VITE_ADSENSE_SLOT_MATCHES || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
+    ai: import.meta.env.VITE_ADSENSE_SLOT_AI || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
+    bets: import.meta.env.VITE_ADSENSE_SLOT_BETS || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
   } as Record<string, string>,
   /** Android AdMob IDs (placeholders until the real units are created). */
   admob: {
@@ -27,8 +29,13 @@ export const ADS = {
     interstitial: 'ca-app-pub-0000000000000000/0000000000',
     rewarded: 'ca-app-pub-0000000000000000/0000000000',
   },
-  /** Show a labelled placeholder in development so the layout is visible. */
-  showPlaceholder: import.meta.env.DEV,
+  /**
+   * Show a labelled placeholder so the layout is visible. Development only by
+   * default; set VITE_ADS_SHOW_PLACEHOLDER=true to show it in a disabled
+   * production build as well.
+   */
+  showPlaceholder:
+    import.meta.env.DEV || import.meta.env.VITE_ADS_SHOW_PLACEHOLDER === 'true',
 }
 
 declare global {
