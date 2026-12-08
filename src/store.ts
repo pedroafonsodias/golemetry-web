@@ -11,7 +11,8 @@ import { isoDate, addDays, todayIso } from '@/lib/format'
 import type { PlacedBet } from '@/lib/bankroll'
 import { isSupportedLocale, setLocale, type AppLocale } from '@/i18n'
 import { ensureSession, resetIdentity } from '@/api/auth'
-import { resetUnlock } from '@/lib/unlock'
+import { getEntitlement } from '@/api/billing'
+import { resetUnlock, setAdFree } from '@/lib/unlock'
 
 const SETTINGS_KEY = 'golemetry.settings.v1'
 const BETS_KEY = 'golemetry.bets.v1'
@@ -64,6 +65,7 @@ function readArray<T>(key: string): T[] {
 const settings = reactive<Settings>(readJson(SETTINGS_KEY, defaultSettings()))
 
 if (!isSupportedLocale(settings.lang)) settings.lang = 'en'
+setAdFree(settings.adsRemoved)
 
 export const state = reactive({
   ready: false,
@@ -184,7 +186,34 @@ export function setAdsConsent(value: AdsConsent) {
 
 export function setAdsRemoved(value: boolean) {
   settings.adsRemoved = value
+  setAdFree(value)
   persistSettings()
+}
+
+/** Apply a server-confirmed entitlement and cache it for offline startup. */
+export function applyRemoveAds(active: boolean) {
+  if (settings.adsRemoved !== active) {
+    settings.adsRemoved = active
+    persistSettings()
+  }
+  setAdFree(active)
+}
+
+/**
+ * Re-read the entitlement from the API. The server is the source of truth; a
+ * failed request keeps the cached value so offline users do not lose the ad-free
+ * state. Returns the effective state.
+ */
+export async function syncEntitlement(): Promise<boolean> {
+  const session = await ensureSession().catch(() => null)
+  if (!session) return settings.adsRemoved
+  try {
+    const entitlement = await getEntitlement()
+    applyRemoveAds(entitlement.adsRemoved)
+    return entitlement.adsRemoved
+  } catch {
+    return settings.adsRemoved
+  }
 }
 
 export function resetLocalData() {
@@ -193,6 +222,7 @@ export function resetLocalData() {
   localStorage.removeItem(BOOKMARKS_KEY)
   resetUnlock()
   Object.assign(settings, defaultSettings())
+  setAdFree(false)
   state.bets = []
   state.bookmarks = []
   setLocale(settings.lang)
@@ -341,8 +371,9 @@ export function initApp() {
       })
   }
   // Invisible anonymous identity: the first load works with the API key even
-  // while this resolves; later requests carry the bearer token.
-  void ensureSession().catch(() => null)
+  // while this resolves; later requests carry the bearer token. Once the token
+  // exists, hydrate the Remove ads entitlement (the server wins).
+  void syncEntitlement().catch(() => null)
   void loadCore()
 }
 

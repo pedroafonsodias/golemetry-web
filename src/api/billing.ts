@@ -1,0 +1,63 @@
+import { getAccessToken, refreshSession } from './auth'
+
+/**
+ * Entitlement calls. All of them are authenticated with the anonymous Bearer
+ * token; the API key is injected by the same-origin /api proxy.
+ */
+export interface Entitlement {
+  success: boolean
+  userId: string
+  adsRemoved: boolean
+}
+
+export interface ConfirmResult {
+  success: boolean
+  adsRemoved: boolean
+  pending?: boolean
+}
+
+const BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '')
+const TIMEOUT_MS = 20_000
+
+async function authenticated<T>(path: string, init: RequestInit = {}): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const token = await getAccessToken()
+    if (!token) throw new Error('anonymous session unavailable')
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    try {
+      const response = await fetch(`${BASE}${path}`, {
+        ...init,
+        headers: {
+          accept: 'application/json',
+          ...(init.body ? { 'content-type': 'application/json' } : {}),
+          Authorization: `Bearer ${token}`,
+          ...(init.headers ?? {}),
+        },
+        signal: controller.signal,
+      })
+      if (response.status === 401 && attempt === 0) {
+        const refreshed = await refreshSession().catch(() => null)
+        if (refreshed) continue
+      }
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+      return (await response.json()) as T
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw new Error('request failed')
+}
+
+export function getEntitlement(): Promise<Entitlement> {
+  return authenticated<Entitlement>('/me')
+}
+
+export function confirmCheckout(sessionId: string): Promise<ConfirmResult> {
+  return authenticated<ConfirmResult>('/billing/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId }),
+  })
+}

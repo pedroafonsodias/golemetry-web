@@ -64,6 +64,32 @@ The client uses the same endpoints as the Android app:
 
 `VITE_API_BASE` defaults to `https://golemetry.nexumbra.eu`.
 
+## Remove ads (web)
+
+The web sells the same one-time **Remove ads** product as the Android app, at
+**1,19 EUR**. It uses a Stripe Payment Link; the price is configured on the
+Stripe price `price_1UkWb20y8ffU1RYXPwRnZ5tP` (one-time, EUR, tax inclusive).
+
+- `src/config/billing.ts` holds the public Payment Link and price display.
+- `startRemoveAdsPurchase()` appends the anonymous `userId` as
+  `client_reference_id`, so the payment can be tied to the signed-in-with-token
+  user (no account/password needed).
+- Stripe sends `checkout.session.completed` to
+  `POST /api/stripe/webhook`. The Go API verifies `Stripe-Signature`, checks the
+  Payment Link, amount and user, then writes `GolemetryEntitlements`.
+- On the success redirect the web calls `POST /api/billing/confirm` with the
+  Checkout Session id, then polls `GET /me` until the webhook lands. The query
+  string alone never unlocks anything.
+- `GET /me` returns the entitlement for the Bearer token; the web caches it in
+  `golemetry.settings.v1.adsRemoved` only as an offline hint.
+- CloudFront forwards `Stripe-Signature` on `/api/*`; the secret key and webhook
+  secret live in Secrets Manager `golemetry-stripe-secrets`.
+- Refund events (`charge.refunded`, `refund.updated`) revoke the entitlement.
+
+The entitlement is keyed by the authenticated anonymous user id, so it follows
+reloads on the same browser. Cross-device restore needs an account/email link
+(not implemented yet); the Android Play purchase is still separate.
+
 ## Advertising
 
 **AdMob is mobile-only** — it cannot render on the web. The web build therefore supports Google

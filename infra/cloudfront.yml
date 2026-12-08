@@ -92,6 +92,7 @@ Resources:
             - Authorization
             - Content-Type
             - Accept
+            - Stripe-Signature
         CookiesConfig:
           CookieBehavior: none
         QueryStringsConfig:

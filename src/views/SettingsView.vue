@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Check, ExternalLink, RotateCcw } from '@lucide/vue'
 import Segmented from '@/components/Segmented.vue'
 import { ADS } from '@/config/ads'
+import { BILLING } from '@/config/billing'
 import { authState, resetIdentity } from '@/api/auth'
+import { startRemoveAdsPurchase } from '@/lib/purchase'
 import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
 import {
   leagueOptions,
@@ -13,6 +15,7 @@ import {
   setTheme,
   settings,
   state,
+  syncEntitlement,
   toggleFavorite,
 } from '@/store'
 
@@ -38,6 +41,33 @@ function confirmReset() {
 async function newIdentity() {
   await resetIdentity().catch(() => null)
   await loadCore(true)
+}
+
+const buying = ref(false)
+const purchaseNotice = ref('')
+const priceLabel = computed(() =>
+  new Intl.NumberFormat(settings.lang, {
+    style: 'currency',
+    currency: BILLING.currency,
+  }).format(BILLING.price),
+)
+
+async function buyRemoveAds() {
+  purchaseNotice.value = ''
+  buying.value = true
+  const started = await startRemoveAdsPurchase().catch(() => false)
+  buying.value = false
+  if (!started) purchaseNotice.value = 'settings.removeAdsUnavailable'
+}
+
+async function restoreRemoveAds() {
+  purchaseNotice.value = ''
+  buying.value = true
+  const active = await syncEntitlement()
+  buying.value = false
+  purchaseNotice.value = active
+    ? 'settings.removeAdsPurchased'
+    : 'settings.removeAdsError'
 }
 </script>
 
@@ -150,6 +180,43 @@ async function newIdentity() {
           AdMob: {{ ADS.admob.banner }}
         </span>
       </div>
+    </section>
+
+    <section v-if="BILLING.enabled" class="card space-y-2 p-4">
+      <h2 class="text-sm font-bold">{{ $t('settings.removeAdsTitle') }}</h2>
+      <template v-if="settings.adsRemoved">
+        <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+          {{ $t('settings.removeAdsPurchased') }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-ghost self-start !px-2.5 !py-1.5 text-[11px]"
+          :disabled="buying"
+          @click="restoreRemoveAds"
+        >
+          {{ $t('settings.removeAdsRestore') }}
+        </button>
+      </template>
+      <template v-else>
+        <p class="text-[11px] leading-relaxed muted">{{ $t('settings.removeAdsText') }}</p>
+        <button
+          type="button"
+          class="btn btn-primary w-full"
+          :disabled="buying"
+          @click="buyRemoveAds"
+        >
+          {{ $t('settings.removeAdsBuy', { price: priceLabel }) }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost self-start !px-2.5 !py-1.5 text-[11px]"
+          :disabled="buying"
+          @click="restoreRemoveAds"
+        >
+          {{ $t('settings.removeAdsRestore') }}
+        </button>
+      </template>
+      <p v-if="purchaseNotice" class="text-[11px] muted">{{ $t(purchaseNotice) }}</p>
     </section>
 
     <section class="card space-y-2 p-4">

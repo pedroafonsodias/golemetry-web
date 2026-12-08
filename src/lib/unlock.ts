@@ -28,11 +28,21 @@ if (typeof window !== 'undefined') {
 export const unlockState = reactive({
   date: readStored(),
   rewardOpen: false,
+  // A paid Remove ads entitlement unlocks today's content without an ad,
+  // matching the Android app's `billingState.owned || unlockedToday`.
+  adFree: false,
 })
 
 export const unlockedToday = computed(
-  () => unlockState.date === clock.today && clock.today === todayIso(),
+  () =>
+    unlockState.adFree ||
+    (unlockState.date === clock.today && clock.today === todayIso()),
 )
+
+/** Mirror the server-confirmed Remove ads entitlement into the gate. */
+export function setAdFree(value: boolean) {
+  unlockState.adFree = value
+}
 
 export function openReward() {
   unlockState.rewardOpen = true
