@@ -22,7 +22,7 @@ export const ADS = {
     matches: import.meta.env.VITE_ADSENSE_SLOT_MATCHES || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
     ai: import.meta.env.VITE_ADSENSE_SLOT_AI || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
     bets: import.meta.env.VITE_ADSENSE_SLOT_BETS || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
-    rewarded: import.meta.env.VITE_ADSENSE_SLOT_REWARDED || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
+    rewarded: import.meta.env.VITE_ADSENSE_SLOT_REWARDED || '5554416174',
   } as Record<string, string>,
   /** Android AdMob IDs (placeholders until the real units are created). */
   // Android AdMob units (public identifiers; not usable in a web page).

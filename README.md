@@ -110,11 +110,12 @@ an ad (once per calendar day):
   the day (`localStorage` key `golemetry.unlocked.v1`).
 - If ads are disabled or consent is declined, the card unlocks without an ad —
   the same fallback as the Android app, so the content stays usable.
-- **AdSense has no rewarded format.** The web gate uses a display unit plus the
-  timer until a true rewarded unit exists. Configure
-  `VITE_ADSENSE_SLOT_REWARDED` (Gitea secret `GOLEMETRY_ADSENSE_SLOT_REWARDED`)
-  with an AdSense display unit, or wire Google Ad Manager / a rewarded network
-  for a real rewarded video.
+- **AdSense has no rewarded format.** The web gate uses the display unit
+  `5554416174` (`ca-pub-4469564826374044`) plus the 5-second timer. The unit is
+  the one from the AdSense dashboard ("Ad golemetry web", auto/full-width). It
+  can be overridden with `VITE_ADSENSE_SLOT_REWARDED` (Gitea secret
+  `GOLEMETRY_ADSENSE_SLOT_REWARDED`). For a true rewarded video, wire Google Ad
+  Manager / a rewarded network instead of the timer.
 - “Remove ads” is Android-only; the web shows a note in the locked card.
 
 ## Deployment (Gitea Actions)

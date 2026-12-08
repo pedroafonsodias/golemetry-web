@@ -276,7 +276,7 @@ const en = {
     label: 'Advertisement',
     placeholder: 'Ad slot — add the real AdSense IDs later',
     consentTitle: 'Ads help keep GoLemetry free',
-    consentText: 'We use Google ads. You can accept or decline personalised ads.',
+    consentText: "Accept Google ads to load the ads and unlock today's predictions.",
     accept: 'Accept',
     decline: 'Decline',
     privacy: 'Privacy policy',
@@ -293,6 +293,7 @@ const en = {
     noAd: "No ad available — you can still unlock today's content.",
     continue: 'Continue',
     continueIn: 'You can continue in {seconds}s',
+    acceptToUnlock: "Accept the ads to unlock today's predictions.",
     rewardedPlaceholder: 'Rewarded ad — add the AdSense ad unit to show it here.',
     removeAdsNote: 'Remove ads is available in the Android app.',
   },
@@ -415,7 +416,7 @@ const pt = {
   ads: {
     label: 'Publicidade', placeholder: 'Espaço de anúncio — adicionar os IDs reais mais tarde',
     consentTitle: 'Os anúncios mantêm a GoLemetry gratuita',
-    consentText: 'Usamos anúncios Google. Podes aceitar ou recusar anúncios personalizados.',
+    consentText: 'Aceita os anúncios Google para carregar os anúncios e desbloquear as previsões de hoje.',
     accept: 'Aceitar', decline: 'Recusar', privacy: 'Política de privacidade',
   },
   unlock: {
@@ -430,6 +431,7 @@ const pt = {
     noAd: 'Sem anúncio disponível — podes desbloquear o conteúdo de hoje.',
     continue: 'Continuar',
     continueIn: 'Podes continuar em {seconds}s',
+    acceptToUnlock: 'Aceita os anúncios para desbloquear as previsões de hoje.',
     rewardedPlaceholder: 'Anúncio recompensado — adiciona a unidade AdSense para o mostrar aqui.',
     removeAdsNote: 'Remover anúncios está disponível na app Android.',
   },
@@ -547,7 +549,7 @@ const es = {
   ads: {
     ...en.ads, label: 'Publicidad', placeholder: 'Espacio de anuncio — añadir los IDs reales más tarde',
     consentTitle: 'Los anuncios mantienen GoLemetry gratis',
-    consentText: 'Usamos anuncios de Google. Puedes aceptar o rechazar anuncios personalizados.',
+    consentText: 'Acepta los anuncios de Google para cargar los anuncios y desbloquear las predicciones de hoy.',
     accept: 'Aceptar', decline: 'Rechazar', privacy: 'Política de privacidad',
   },
   unlock: {
@@ -562,6 +564,7 @@ const es = {
     noAd: 'No hay anuncio disponible — puedes desbloquear el contenido de hoy.',
     continue: 'Continuar',
     continueIn: 'Podrás continuar en {seconds}s',
+    acceptToUnlock: 'Acepta los anuncios para desbloquear las predicciones de hoy.',
     rewardedPlaceholder: 'Anuncio recompensado — añade la unidad AdSense para mostrarlo aquí.',
     removeAdsNote: 'Quitar anuncios está disponible en la app Android.',
   },
@@ -679,7 +682,7 @@ const fr = {
   ads: {
     ...en.ads, label: 'Publicité', placeholder: 'Emplacement publicitaire — ajouter les vrais IDs plus tard',
     consentTitle: 'Les annonces gardent GoLemetry gratuit',
-    consentText: 'Nous utilisons des annonces Google. Vous pouvez accepter ou refuser les annonces personnalisées.',
+    consentText: 'Acceptez les annonces Google pour charger les publicités et débloquer les prévisions du jour.',
     accept: 'Accepter', decline: 'Refuser', privacy: 'Politique de confidentialité',
   },
   unlock: {
@@ -694,6 +697,7 @@ const fr = {
     noAd: 'Aucune publicité disponible — vous pouvez quand même débloquer le contenu du jour.',
     continue: 'Continuer',
     continueIn: 'Vous pourrez continuer dans {seconds} s',
+    acceptToUnlock: 'Acceptez les publicités pour débloquer les prévisions du jour.',
     rewardedPlaceholder: 'Publicité récompensée — ajoutez l’unité AdSense pour l’afficher ici.',
     removeAdsNote: "La suppression des publicités est disponible dans l'app Android.",
   },
@@ -811,7 +815,7 @@ const de = {
   ads: {
     ...en.ads, label: 'Werbung', placeholder: 'Werbeplatz — echte AdSense-IDs später eintragen',
     consentTitle: 'Werbung hält GoLemetry kostenlos',
-    consentText: 'Wir nutzen Google-Anzeigen. Du kannst personalisierte Anzeigen akzeptieren oder ablehnen.',
+    consentText: 'Akzeptiere Google-Anzeigen, um die Anzeigen zu laden und die heutigen Vorhersagen freizuschalten.',
     accept: 'Akzeptieren', decline: 'Ablehnen', privacy: 'Datenschutzerklärung',
   },
   unlock: {
@@ -826,6 +830,7 @@ const de = {
     noAd: 'Keine Anzeige verfügbar — du kannst die heutigen Inhalte trotzdem freischalten.',
     continue: 'Weiter',
     continueIn: 'Du kannst in {seconds} s fortfahren',
+    acceptToUnlock: 'Akzeptiere die Anzeigen, um die heutigen Vorhersagen freizuschalten.',
     rewardedPlaceholder: 'Rewarded-Anzeige — füge die AdSense-Anzeigeneinheit hinzu, um sie hier zu zeigen.',
     removeAdsNote: 'Werbung entfernen ist in der Android-App verfügbar.',
   },
@@ -943,7 +948,7 @@ const nl = {
   ads: {
     ...en.ads, label: 'Advertentie', placeholder: 'Advertentieruimte — voeg later de echte AdSense-ID’s toe',
     consentTitle: 'Advertenties houden GoLemetry gratis',
-    consentText: 'We gebruiken Google-advertenties. Je kunt gepersonaliseerde advertenties accepteren of weigeren.',
+    consentText: 'Accepteer Google-advertenties om de advertenties te laden en de voorspellingen van vandaag te ontgrendelen.',
     accept: 'Accepteren', decline: 'Weigeren', privacy: 'Privacybeleid',
   },
   unlock: {
@@ -958,6 +963,7 @@ const nl = {
     noAd: 'Geen advertentie beschikbaar — je kunt de inhoud van vandaag alsnog ontgrendelen.',
     continue: 'Doorgaan',
     continueIn: 'Je kunt over {seconds}s doorgaan',
+    acceptToUnlock: 'Accepteer de advertenties om de voorspellingen van vandaag te ontgrendelen.',
     rewardedPlaceholder: 'Rewarded advertentie — voeg de AdSense-advertentie-eenheid toe om hem hier te tonen.',
     removeAdsNote: 'Advertenties verwijderen is beschikbaar in de Android-app.',
   },

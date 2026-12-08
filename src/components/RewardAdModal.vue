@@ -3,20 +3,24 @@ import { computed, ref, watch } from 'vue'
 import AdSlot from './AdSlot.vue'
 import Modal from './Modal.vue'
 import { ADS } from '@/config/ads'
-import { settings } from '@/store'
+import { setAdsConsent, settings } from '@/store'
 import { closeReward, unlockState, unlockToday } from '@/lib/unlock'
 
 const remaining = ref(0)
 let timer: number | undefined
 
-const adAvailable = computed(
-  () => ADS.enabled && settings.adsConsent === 'accepted',
-)
+const consentAccepted = computed(() => settings.adsConsent === 'accepted')
+const consentRequired = computed(() => ADS.enabled && !consentAccepted.value)
+const adAvailable = computed(() => ADS.enabled && consentAccepted.value)
 const rewardedConfigured = computed(() => {
   const slot = ADS.slots.rewarded
   return !!slot && slot !== '0000000000'
 })
-const canContinue = computed(() => remaining.value <= 0)
+const canContinue = computed(() => {
+  if (consentRequired.value) return false
+  if (ADS.enabled && !adAvailable.value) return false
+  return remaining.value <= 0
+})
 
 function stopTimer() {
   if (timer !== undefined) {
@@ -27,9 +31,13 @@ function stopTimer() {
 
 function startTimer() {
   stopTimer()
+  if (consentRequired.value) {
+    remaining.value = 0
+    return
+  }
   // AdSense has no rewarded format: show an ad unit and a short timer. A true
   // rewarded unit can replace this when an Ad Manager/rewarded network exists.
-  remaining.value = adAvailable.value ? 5 : 1
+  remaining.value = ADS.enabled ? 5 : 1
   timer = window.setInterval(() => {
     if (remaining.value > 0) {
       remaining.value -= 1
@@ -40,13 +48,17 @@ function startTimer() {
 }
 
 watch(
-  () => unlockState.rewardOpen,
-  (open) => {
+  [() => unlockState.rewardOpen, () => settings.adsConsent],
+  ([open]) => {
     if (open) startTimer()
     else stopTimer()
   },
   { immediate: true },
 )
+
+function acceptConsent() {
+  setAdsConsent('accepted')
+}
 
 function finish() {
   if (!canContinue.value) return
@@ -57,10 +69,17 @@ function finish() {
 <template>
   <Modal
     v-if="unlockState.rewardOpen"
-    :title="$t('ads.label')"
+    :title="consentRequired ? $t('unlock.todayTitle') : $t('ads.label')"
     @close="closeReward"
   >
-    <div class="space-y-3 text-center">
+    <div v-if="consentRequired" class="space-y-3 text-center">
+      <p class="text-sm leading-relaxed muted">{{ $t('unlock.acceptToUnlock') }}</p>
+      <button type="button" class="btn btn-primary w-full" @click="acceptConsent">
+        {{ $t('ads.accept') }}
+      </button>
+    </div>
+
+    <div v-else class="space-y-3 text-center">
       <p class="text-xs leading-relaxed muted">{{ $t('unlock.adHint') }}</p>
 
       <div
