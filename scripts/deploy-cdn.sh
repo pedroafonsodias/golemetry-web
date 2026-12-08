@@ -28,7 +28,7 @@ fi
 
 # Hashed assets are immutable; the shell and manifest are not.
 aws s3 sync "$DIST_DIR/" "s3://$BUCKET/" --delete \
-  --exclude "index.html" \
+  --exclude "*.html" \
   --exclude "manifest.webmanifest" \
   --exclude "icon.svg" \
   --exclude "icon-192.png" \
@@ -38,10 +38,10 @@ aws s3 sync "$DIST_DIR/" "s3://$BUCKET/" --delete \
   --cache-control "public,max-age=31536000,immutable" \
   --only-show-errors
 
-for file in index.html manifest.webmanifest icon.svg icon-192.png icon-512.png ads.txt app-ads.txt; do
+for file in index.html privacy.html manifest.webmanifest icon.svg icon-192.png icon-512.png ads.txt app-ads.txt; do
   [ -f "$DIST_DIR/$file" ] || continue
   case "$file" in
-    index.html) cache="no-cache,must-revalidate" ;;
+    index.html | privacy.html) cache="public,max-age=300" ;;
     manifest.webmanifest | ads.txt | app-ads.txt) cache="public,max-age=300" ;;
     *) cache="public,max-age=86400" ;;
   esac

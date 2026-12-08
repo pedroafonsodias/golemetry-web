@@ -16,6 +16,14 @@ function accept() {
       <div>
         <p class="text-sm font-semibold">{{ $t('ads.consentTitle') }}</p>
         <p class="mt-1 text-xs muted">{{ $t('ads.consentText') }}</p>
+        <a
+          href="/privacy.html"
+          target="_blank"
+          rel="noreferrer"
+          class="mt-1 inline-block text-[11px] font-semibold text-primary underline"
+        >
+          {{ $t('ads.privacy') }}
+        </a>
       </div>
       <button class="btn btn-primary w-full" type="button" @click="accept">
         {{ $t('ads.accept') }}

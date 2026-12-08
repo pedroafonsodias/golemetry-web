@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1B5E20" />
+    <title>Privacy Policy — GoLemetry</title>
+    <style>
+      :root {
+        --primary: #1b5e20;
+        --primary-container: #a7f3d0;
+        --on-primary-container: #002010;
+        --page: #fefbff;
+        --card: #f5f5f8;
+        --ink: #1c1b1f;
+        --muted: #44474e;
+        --line: #c4c5cd;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        line-height: 1.65;
+      }
+      header {
+        background: var(--primary);
+        color: #fff;
+        padding: 18px 20px;
+      }
+      header a {
+        color: #fff;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+      }
+      header img { width: 30px; height: 30px; border-radius: 8px; }
+      main { max-width: 760px; margin: 0 auto; padding: 28px 20px 60px; }
+      h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+      h2 { font-size: 1.05rem; margin: 28px 0 6px; }
+      p, li { font-size: 0.95rem; }
+      .muted { color: var(--muted); }
+      a { color: var(--primary); }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0 20px 8px;
+      }
+      code { background: var(--primary-container); color: var(--on-primary-container); padding: 1px 5px; border-radius: 5px; font-size: 0.85em; }
+      footer { margin-top: 32px; font-size: 0.8rem; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/"><img src="/icon-192.png" alt="" /> GoLemetry</a>
+    </header>
+    <main>
+      <h1>Privacy Policy</h1>
+      <p class="muted">Last updated: 8 December 2026</p>
+
+      <div class="card">
+        <h2>Who we are</h2>
+        <p>
+          GoLemetry is a football prediction web app operated by Nexumbra. This policy
+          explains what the web app stores in your browser, what is sent to our API, and
+          how advertising works. Contact: <a href="mailto:admin@nexumbra.eu">admin@nexumbra.eu</a>.
+        </p>
+
+        <h2>Data stored on your device</h2>
+        <ul>
+          <li>Preferences: language, theme, favourite leagues and bankroll settings.</li>
+          <li>Bets, bookmarks and the daily ad-unlock state.</li>
+          <li>An anonymous device id, anonymous user id and session tokens.</li>
+        </ul>
+        <p>
+          These values use the browser's <code>localStorage</code>. They stay on your
+          device and are not used to identify you personally. Clearing site data removes
+          them; bets and bookmarks are not recoverable after that.
+        </p>
+
+        <h2>Anonymous identity and API</h2>
+        <p>
+          The app creates an anonymous user so it can rate-limit requests and, in the
+          future, sync preferences. It uses a random id, not your name or email. API
+          requests go through this site's <code>/api</code> proxy. Our infrastructure
+          (CloudFront, API Gateway and Lambda) processes standard request metadata such
+          as IP address, user agent and timestamps for security and abuse prevention.
+        </p>
+
+        <h2>Advertising</h2>
+        <p>
+          We use Google AdSense to display ads. The AdSense script is loaded only after
+          you accept the consent message. Google and its partners may use cookies and
+          device identifiers to serve and measure ads; personalised ads require your
+          consent. See
+          <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noreferrer">Google's advertising policies</a>
+          and
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google's privacy policy</a>.
+        </p>
+        <p>
+          The ad unlock gate shows an ad before today's predictions; if no ad is
+          available, the app lets you continue after the timer so the service remains
+          usable. Advertising is not shown to users who remove ads in the Android app.
+        </p>
+
+        <h2>Your choices</h2>
+        <ul>
+          <li>Clear the app's site data in your browser to remove local preferences and bets.</li>
+          <li>Use your browser's ad/tracking controls or an ad blocker; ads will not load.</li>
+          <li>Contact us to ask about the anonymous data associated with your device.</li>
+        </ul>
+
+        <h2>Betting disclaimer</h2>
+        <p>
+          Predictions are statistical information, not betting advice or a guarantee of
+          results. If you bet, you do so at your own risk and must be of legal age in your
+          jurisdiction.
+        </p>
+
+        <h2>Changes</h2>
+        <p>
+          We may update this policy as the service changes. The date at the top shows the
+          latest version.
+        </p>
+      </div>
+
+      <footer>
+        <a href="/">← Back to GoLemetry</a> · <a href="/ads.txt">ads.txt</a>
+      </footer>
+    </main>
+  </body>
+</html>

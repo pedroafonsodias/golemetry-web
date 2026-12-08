@@ -157,7 +157,15 @@ async function newIdentity() {
       <p class="text-[11px] leading-relaxed muted">{{ $t('settings.privacyText') }}</p>
       <div class="flex flex-wrap gap-3 text-xs font-semibold">
         <a
-          class="inline-flex items-center gap-1 text-brand-700 dark:text-brand-300"
+          class="inline-flex items-center gap-1 text-primary"
+          href="/privacy.html"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {{ $t('ads.privacy') }} <ExternalLink :size="12" />
+        </a>
+        <a
+          class="inline-flex items-center gap-1 text-primary"
           href="https://github.com/pedroafonsodias/golemetry-web"
           target="_blank"
           rel="noreferrer"
