@@ -36,12 +36,12 @@ Vue 3 · TypeScript · Vite · Tailwind CSS 4 · vue-router · vue-i18n · lucid
 ```bash
 npm install
 cp .env.example .env.local
-# put the shared Golemetry API key in VITE_API_KEY
+# put the shared Golemetry API key in GOLEMETRY_API_KEY (dev proxy only)
 npm run dev
 ```
 
-Without `VITE_API_KEY`, the app shows a one-time "Connect to Golemetry" screen and stores the key
-in the browser.
+The key stays in the Vite dev proxy; it is never bundled. Production uses the same-origin `/api`
+proxy, which injects the key at CloudFront.
 
 ### Scripts
 
