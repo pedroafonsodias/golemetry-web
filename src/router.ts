@@ -6,6 +6,7 @@ import Top5View from '@/views/Top5View.vue'
 import AiView from '@/views/AiView.vue'
 import BetsView from '@/views/BetsView.vue'
 import SettingsView from '@/views/SettingsView.vue'
+import AuthCallbackView from '@/views/AuthCallbackView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 const router = createRouter({
@@ -18,6 +19,7 @@ const router = createRouter({
     { path: '/ai', name: 'ai', component: AiView },
     { path: '/bets', name: 'bets', component: BetsView },
     { path: '/settings', name: 'settings', component: SettingsView },
+  { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
   scrollBehavior(to, from, savedPosition) {

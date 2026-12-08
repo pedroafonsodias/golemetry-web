@@ -7,7 +7,14 @@ import { getAccessToken, refreshSession } from './auth'
 export interface Entitlement {
   success: boolean
   userId: string
+  accountId?: string
+  email?: string
+  linked?: boolean
   adsRemoved: boolean
+}
+
+export interface AccountLink extends Entitlement {
+  linked: boolean
 }
 
 export interface ConfirmResult {
@@ -59,5 +66,12 @@ export function confirmCheckout(sessionId: string): Promise<ConfirmResult> {
   return authenticated<ConfirmResult>('/billing/confirm', {
     method: 'POST',
     body: JSON.stringify({ sessionId }),
+  })
+}
+
+export function linkAccount(idToken: string): Promise<AccountLink> {
+  return authenticated<AccountLink>('/auth/link', {
+    method: 'POST',
+    body: JSON.stringify({ idToken }),
   })
 }

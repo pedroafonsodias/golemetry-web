@@ -5,6 +5,7 @@ import Segmented from '@/components/Segmented.vue'
 import { ADS } from '@/config/ads'
 import { BILLING } from '@/config/billing'
 import { authState, resetIdentity } from '@/api/auth'
+import { beginCognitoLogin } from '@/lib/cognito'
 import { startRemoveAdsPurchase } from '@/lib/purchase'
 import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
 import {
@@ -45,6 +46,9 @@ async function newIdentity() {
 
 const buying = ref(false)
 const purchaseNotice = ref('')
+const accountLabel = computed(
+  () => settings.accountEmail || settings.accountId || '',
+)
 const priceLabel = computed(() =>
   new Intl.NumberFormat(settings.lang, {
     style: 'currency',
@@ -55,9 +59,17 @@ const priceLabel = computed(() =>
 async function buyRemoveAds() {
   purchaseNotice.value = ''
   buying.value = true
-  const started = await startRemoveAdsPurchase().catch(() => false)
+  const started = await startRemoveAdsPurchase().catch(() => 'unavailable' as const)
   buying.value = false
-  if (!started) purchaseNotice.value = 'settings.removeAdsUnavailable'
+  if (started === 'unavailable') purchaseNotice.value = 'settings.removeAdsUnavailable'
+}
+
+async function signIn() {
+  await beginCognitoLogin({
+    returnTo: `${window.location.pathname}${window.location.search}`,
+  }).catch(() => {
+    purchaseNotice.value = 'settings.loginFailed'
+  })
 }
 
 async function restoreRemoveAds() {
@@ -184,6 +196,19 @@ async function restoreRemoveAds() {
 
     <section v-if="BILLING.enabled" class="card space-y-2 p-4">
       <h2 class="text-sm font-bold">{{ $t('settings.removeAdsTitle') }}</h2>
+      <div v-if="accountLabel" class="rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] dark:bg-slate-800/60">
+        <span class="font-semibold">{{ $t('settings.accountSignedIn', { email: accountLabel }) }}</span>
+      </div>
+      <div v-else class="space-y-1.5">
+        <p class="text-[10px] leading-relaxed muted">{{ $t('settings.accountHint') }}</p>
+        <button
+          type="button"
+          class="btn btn-ghost self-start !px-2.5 !py-1.5 text-[11px]"
+          @click="signIn"
+        >
+          {{ $t('settings.accountSignIn') }}
+        </button>
+      </div>
       <template v-if="settings.adsRemoved">
         <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
           {{ $t('settings.removeAdsPurchased') }}

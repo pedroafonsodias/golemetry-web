@@ -51,6 +51,8 @@ jobs:
           # src/config/billing.ts. The backend verifies the session/webhook.
           VITE_STRIPE_REMOVE_ADS_LINK: ${{ secrets.GOLEMETRY_STRIPE_REMOVE_ADS_LINK }}
           VITE_STRIPE_REMOVE_ADS_PRICE: "1.19"
+          VITE_COGNITO_CLIENT_ID: 4hh5iarn0280m3chdr7psjtcfe
+          VITE_COGNITO_DOMAIN: https://auth.nexumbra.eu
         run: |
           set -eu
           cd "/tmp/build/$GITHUB_RUN_ID/repo"

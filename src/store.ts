@@ -30,6 +30,8 @@ export interface Settings {
   unitStake: number
   adsConsent: AdsConsent
   adsRemoved: boolean
+  accountId: string
+  accountEmail: string
 }
 
 const defaultSettings = (): Settings => ({
@@ -41,6 +43,8 @@ const defaultSettings = (): Settings => ({
   unitStake: 10,
   adsConsent: null,
   adsRemoved: false,
+  accountId: '',
+  accountEmail: '',
 })
 
 function readJson<T>(key: string, fallback: T): T {
@@ -193,6 +197,16 @@ export function setAdsRemoved(value: boolean) {
 /** Apply a server-confirmed entitlement and cache it for offline startup. */
 let entitlementUpdatedAt = 0
 
+export function applyAccount(accountId: string, email: string, linked: boolean) {
+  const nextId = linked ? accountId : ''
+  const nextEmail = linked ? email : ''
+  if (settings.accountId !== nextId || settings.accountEmail !== nextEmail) {
+    settings.accountId = nextId
+    settings.accountEmail = nextEmail
+    persistSettings()
+  }
+}
+
 export function applyRemoveAds(active: boolean) {
   if (settings.adsRemoved !== active) {
     settings.adsRemoved = active
@@ -212,6 +226,11 @@ export async function syncEntitlement(): Promise<boolean> {
   if (!session) return settings.adsRemoved
   try {
     const entitlement = await getEntitlement()
+    applyAccount(
+      entitlement.accountId ?? '',
+      entitlement.email ?? '',
+      !!entitlement.linked,
+    )
     // A slow /me that started before a just-confirmed purchase must not clear
     // the fresh entitlement; the next load will reconcile a refund.
     if (

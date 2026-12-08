@@ -82,6 +82,15 @@
           them; bets and bookmarks are not recoverable after that.
         </p>
 
+        <h2>Accounts and sign-in</h2>
+        <p>
+          Browsing and the free features do not require an account. If you buy <strong>Remove ads</strong>,
+          you sign in through the shared Nexumbra Cognito service using Google or an email/password.
+          We store your Cognito account id, email address and the link to this browser's anonymous
+          identity so the purchase can be restored on another device. We do not receive your Google
+          password. Sign-in tokens are used only to confirm the account link.
+        </p>
+
         <h2>Anonymous identity and API</h2>
         <p>
           The app creates an anonymous user so it can rate-limit requests and, in the
@@ -111,8 +120,8 @@
         <p>
           If you buy <strong>Remove ads</strong>, payment is processed by Stripe. We receive
           the email address and payment status needed to confirm the purchase, and store an
-          entitlement linked to your anonymous user id. Card details are handled by Stripe and
-          never reach our servers. See
+          entitlement linked to your account id (or to the anonymous browser identity if no account
+          is linked). Card details are handled by Stripe and never reach our servers. See
           <a href="https://stripe.com/privacy" target="_blank" rel="noreferrer">Stripe's privacy policy</a>.
         </p>
 

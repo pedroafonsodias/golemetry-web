@@ -70,25 +70,33 @@ The web sells the same one-time **Remove ads** product as the Android app, at
 **1,19 EUR**. It uses a Stripe Payment Link; the price is configured on the
 Stripe price `price_1UkWb20y8ffU1RYXPwRnZ5tP` (one-time, EUR, tax inclusive).
 
+Browsing stays anonymous. **Buying requires an account**: the web sends the
+visitor through the shared Nexumbra Cognito Hosted UI (Google or email/password)
+before opening Stripe, so the purchase can be restored on another device.
+
 - `src/config/billing.ts` holds the public Payment Link and price display.
-- `startRemoveAdsPurchase()` appends the anonymous `userId` as
-  `client_reference_id`, so the payment can be tied to the signed-in-with-token
-  user (no account/password needed).
-- Stripe sends `checkout.session.completed` to
-  `POST /api/stripe/webhook`. The Go API verifies `Stripe-Signature`, checks the
-  Payment Link, amount and user, then writes `GolemetryEntitlements`.
-- On the success redirect the web calls `POST /api/billing/confirm` with the
-  Checkout Session id, then polls `GET /me` until the webhook lands. The query
-  string alone never unlocks anything.
-- `GET /me` returns the entitlement for the Bearer token; the web caches it in
-  `golemetry.settings.v1.adsRemoved` only as an offline hint.
+- `startRemoveAdsPurchase()` checks `GET /me`; if the anonymous user is not
+  linked, it starts Cognito login (authorization code + PKCE) with a pending
+  purchase flag and resumes checkout after the callback.
+- `POST /auth/link` verifies the Cognito ID token against the pool JWKS
+  (RS256, issuer, audience, token type, expiry), stores `userId → Cognito sub`
+  in `GolemetryUserLinks`, and migrates an anonymous entitlement to the account.
+- Checkout still passes the anonymous `userId` as `client_reference_id`; the
+  backend resolves it to the account owner at confirm/webhook time.
+- Stripe sends `checkout.session.completed` to `POST /api/stripe/webhook`. The
+  Go API verifies `Stripe-Signature`, checks the Payment Link, amount and user,
+  then writes `GolemetryEntitlements` under the account owner.
+- On the success redirect the web calls `POST /api/billing/confirm`, then polls
+  `GET /me` until the webhook lands. The query string alone never unlocks anything.
+- `GET /me` returns the entitlement plus `accountId`, `email` and `linked`; the
+  web caches `adsRemoved` only as an offline hint.
 - CloudFront forwards `Stripe-Signature` on `/api/*`; the secret key and webhook
   secret live in Secrets Manager `golemetry-stripe-secrets`.
 - Refund events (`charge.refunded`, `refund.updated`) revoke the entitlement.
 
-The entitlement is keyed by the authenticated anonymous user id, so it follows
-reloads on the same browser. Cross-device restore needs an account/email link
-(not implemented yet); the Android Play purchase is still separate.
+The entitlement is keyed by the linked account, so signing in on another browser
+restores it. The Android Play purchase is still separate until the app signs
+into the same account and the backend verifies Play purchases.
 
 ## Advertising
 
@@ -142,7 +150,7 @@ an ad (once per calendar day):
   can be overridden with `VITE_ADSENSE_SLOT_REWARDED` (Gitea secret
   `GOLEMETRY_ADSENSE_SLOT_REWARDED`). For a true rewarded video, wire Google Ad
   Manager / a rewarded network instead of the timer.
-- “Remove ads” is Android-only; the web shows a note in the locked card.
+- “Remove ads” is sold in both clients: Play Billing on Android, Stripe on the web (with an account link for restore).
 
 ## Deployment (Gitea Actions)
 

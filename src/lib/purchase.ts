@@ -1,9 +1,11 @@
-import { confirmCheckout } from '@/api/billing'
+import { confirmCheckout, getEntitlement } from '@/api/billing'
 import { ensureSession } from '@/api/auth'
 import { BILLING } from '@/config/billing'
-import { applyRemoveAds, settings, syncEntitlement } from '@/store'
+import { beginCognitoLogin } from '@/lib/cognito'
+import { applyAccount, applyRemoveAds, settings, syncEntitlement } from '@/store'
 
 export type PurchaseResult = 'active' | 'pending' | 'error'
+export type PurchaseStart = 'redirect' | 'login' | 'unavailable'
 
 function linkFor(userId: string): string {
   const url = new URL(BILLING.paymentLink)
@@ -12,14 +14,33 @@ function linkFor(userId: string): string {
 }
 
 /**
- * Start Stripe Checkout with the anonymous user id attached. The payment is
- * fulfilment-neutral until the backend verifies the session/webhook.
+ * Start Stripe Checkout with the anonymous user id attached. The purchase is
+ * only for a linked account, so an anonymous visitor is sent through Cognito
+ * first; the callback resumes this flow automatically.
  */
-export async function startRemoveAdsPurchase(): Promise<boolean> {
+export async function startRemoveAdsPurchase(options: {
+  skipAccountCheck?: boolean
+} = {}): Promise<PurchaseStart> {
   const session = await ensureSession().catch(() => null)
-  if (!session?.userId) return false
+  if (!session?.userId) return 'unavailable'
+  if (!options.skipAccountCheck) {
+    try {
+      const entitlement = await getEntitlement()
+      applyAccount(entitlement.accountId ?? '', entitlement.email ?? '', !!entitlement.linked)
+      applyRemoveAds(entitlement.adsRemoved)
+      if (!entitlement.linked || !entitlement.accountId) {
+        await beginCognitoLogin({
+          returnTo: `${window.location.pathname}${window.location.search}`,
+          pendingPurchase: true,
+        })
+        return 'login'
+      }
+    } catch {
+      return 'unavailable'
+    }
+  }
   window.location.assign(linkFor(session.userId))
-  return true
+  return 'redirect'
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
