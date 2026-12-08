@@ -93,8 +93,15 @@ account is ready.
    - versioned build archive: `/var/www/golemetry-web-builds/golemetry-web-<sha>.tar.gz`
      (last five kept).
 
-The public URL can later be fronted by CloudFront or the iter tunnel; the deploy target is
-deliberately host-local so no DNS/certificate changes are needed for the first release.
+**Live now:** <http://192.168.1.250:8096> (Gitea host, LAN). The public URL can later be fronted
+by CloudFront or the iter tunnel; the deploy target is deliberately host-local so no
+DNS/certificate changes are needed for the first release.
+
+- GitHub: <https://github.com/pedroafonsodias/golemetry-web>
+- Gitea: <http://192.168.1.250:3000/pedro/golemetry-web>
+
+The CI build reads the shared API key from the `GOLEMETRY_API_KEY` repository secret; it is never
+committed. Without the secret the build still succeeds and the app asks for a key once.
 
 ## Project structure
 
