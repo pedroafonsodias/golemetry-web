@@ -25,6 +25,7 @@ const collapsed = ref<Set<string>>(new Set())
 const modes = computed(() => [
   { value: 'all', label: 'matches.all' },
   { value: 'favorites', label: 'matches.myLeagues' },
+  { value: 'saved', label: 'matches.saved' },
   { value: 'prediction', label: 'matches.withPrediction' },
   { value: 'finished', label: 'matches.finished' },
 ])
@@ -42,6 +43,7 @@ const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
   return dayPredictions.value.filter((p) => {
     if (mode.value === 'favorites' && !settings.favorites.includes(p.leagueId ?? -1)) return false
+    if (mode.value === 'saved' && !state.bookmarks.includes(p.matchId)) return false
     if (mode.value === 'prediction' && !hasPublicPrediction(p)) return false
     if (mode.value === 'finished' && !hasFinished(p)) return false
     if (leagueId.value && String(p.leagueId) !== leagueId.value) return false

@@ -83,6 +83,7 @@ const en = {
     subtitle: 'Every fixture we collect, grouped by league.',
     all: 'All',
     myLeagues: 'My leagues',
+    saved: 'Saved',
     withPrediction: 'With prediction',
     finished: 'Finished',
     empty: 'No matches for this day.',
@@ -309,7 +310,7 @@ const pt = {
   },
   matches: {
     title: 'Jogos', subtitle: 'Todos os jogos que recolhemos, por liga.', all: 'Todos',
-    myLeagues: 'As minhas ligas', withPrediction: 'Com previsão', finished: 'Terminados',
+    myLeagues: 'As minhas ligas', saved: 'Guardados', withPrediction: 'Com previsão', finished: 'Terminados',
     empty: 'Não há jogos neste dia.', emptyFilter: 'Nenhum jogo corresponde aos filtros.',
     pickLeague: 'Ligas', leagues: 'Ligas', clearFilters: 'Limpar filtros', count: '{count} jogos',
   },
@@ -417,7 +418,7 @@ const es = {
   },
   matches: {
     ...en.matches, title: 'Partidos', subtitle: 'Todos los partidos que recopilamos, por liga.',
-    all: 'Todos', myLeagues: 'Mis ligas', withPrediction: 'Con pronóstico', finished: 'Finalizados',
+    all: 'Todos', myLeagues: 'Mis ligas', saved: 'Guardados', withPrediction: 'Con pronóstico', finished: 'Finalizados',
     empty: 'No hay partidos este día.', emptyFilter: 'Ningún partido coincide con los filtros.',
     pickLeague: 'Ligas', leagues: 'Ligas', clearFilters: 'Limpiar filtros', count: '{count} partidos',
   },
@@ -527,7 +528,7 @@ const fr = {
   },
   matches: {
     ...en.matches, title: 'Matchs', subtitle: 'Tous les matchs collectés, par ligue.', all: 'Tous',
-    myLeagues: 'Mes ligues', withPrediction: 'Avec pronostic', finished: 'Terminés',
+    myLeagues: 'Mes ligues', saved: 'Enregistrés', withPrediction: 'Avec pronostic', finished: 'Terminés',
     empty: 'Aucun match ce jour.', emptyFilter: 'Aucun match ne correspond aux filtres.',
     pickLeague: 'Ligues', leagues: 'Ligues', clearFilters: 'Effacer les filtres', count: '{count} matchs',
   },
@@ -637,7 +638,7 @@ const de = {
   },
   matches: {
     ...en.matches, title: 'Spiele', subtitle: 'Alle erfassten Spiele, nach Liga gruppiert.', all: 'Alle',
-    myLeagues: 'Meine Ligen', withPrediction: 'Mit Tipp', finished: 'Beendet',
+    myLeagues: 'Meine Ligen', saved: 'Gespeichert', withPrediction: 'Mit Tipp', finished: 'Beendet',
     empty: 'Keine Spiele an diesem Tag.', emptyFilter: 'Keine Spiele passen zu den Filtern.',
     pickLeague: 'Ligen', leagues: 'Ligen', clearFilters: 'Filter löschen', count: '{count} Spiele',
   },
@@ -747,7 +748,7 @@ const nl = {
   },
   matches: {
     ...en.matches, title: 'Wedstrijden', subtitle: 'Alle wedstrijden die we verzamelen, per competitie.', all: 'Alle',
-    myLeagues: 'Mijn competities', withPrediction: 'Met voorspelling', finished: 'Afgelopen',
+    myLeagues: 'Mijn competities', saved: 'Opgeslagen', withPrediction: 'Met voorspelling', finished: 'Afgelopen',
     empty: 'Geen wedstrijden op deze dag.', emptyFilter: 'Geen wedstrijden met deze filters.',
     pickLeague: 'Competities', leagues: 'Competities', clearFilters: 'Filters wissen', count: '{count} wedstrijden',
   },
