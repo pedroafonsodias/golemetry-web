@@ -12,7 +12,7 @@
 export const ADS = {
   enabled: import.meta.env.VITE_ADS_ENABLED === 'true',
   provider: 'adsense' as const,
-  client: import.meta.env.VITE_ADSENSE_CLIENT || 'ca-pub-0000000000000000',
+  client: import.meta.env.VITE_ADSENSE_CLIENT || 'ca-pub-4469564826374044',
   // One fallback slot until the real ad units exist; each placement can be
   // given its own unit without touching the component.
   slots: {
@@ -22,12 +22,15 @@ export const ADS = {
     bets: import.meta.env.VITE_ADSENSE_SLOT_BETS || import.meta.env.VITE_ADSENSE_SLOT || '0000000000',
   } as Record<string, string>,
   /** Android AdMob IDs (placeholders until the real units are created). */
+  // Android AdMob units (public identifiers; not usable in a web page).
+  // Kept here so both clients point at the same publisher account.
   admob: {
-    appId: 'ca-app-pub-0000000000000000~0000000000',
-    banner: 'ca-app-pub-0000000000000000/0000000000',
-    native: 'ca-app-pub-0000000000000000/0000000000',
-    interstitial: 'ca-app-pub-0000000000000000/0000000000',
-    rewarded: 'ca-app-pub-0000000000000000/0000000000',
+    appId: 'ca-app-pub-4469564826374044~3729551544',
+    banner: 'ca-app-pub-4469564826374044/4770824299',
+    native: 'ca-app-pub-4469564826374044/4770824299',
+    interstitial: 'ca-app-pub-4469564826374044/7531520592',
+    rewarded: 'ca-app-pub-4469564826374044/9537832879',
+    appOpen: 'ca-app-pub-4469564826374044/9624590645',
   },
   /**
    * Show a labelled placeholder so the layout is visible. Development only by
