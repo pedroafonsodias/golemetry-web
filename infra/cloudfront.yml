@@ -113,6 +113,26 @@ Resources:
           return request;
         }
 
+  SecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: golemetry-web-security
+        Comment: HSTS and basic security headers for the web app
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -144,6 +164,7 @@ Resources:
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: redirect-to-https
+          ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
           AllowedMethods:
             - GET
             - HEAD
@@ -158,6 +179,7 @@ Resources:
           - PathPattern: /assets/*
             TargetOriginId: site
             ViewerProtocolPolicy: redirect-to-https
+            ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
             AllowedMethods:
               - GET
               - HEAD
@@ -171,6 +193,7 @@ Resources:
           - PathPattern: /api/*
             TargetOriginId: api
             ViewerProtocolPolicy: redirect-to-https
+            ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
             # CloudFront only accepts the full method set when POST is enabled.
             AllowedMethods:
               - HEAD
