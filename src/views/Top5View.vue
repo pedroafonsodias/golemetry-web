@@ -3,11 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import EmptyState from '@/components/EmptyState.vue'
+import LockedCard from '@/components/LockedCard.vue'
 import ResultDot from '@/components/ResultDot.vue'
 import TopPickCard from '@/components/TopPickCard.vue'
 import { accuracyOf, isPredictionCorrect, top5Record } from '@/lib/model'
 import { formatDate, todayIso } from '@/lib/format'
-import { ensureTopHistory, loadCore, settings, state } from '@/store'
+import { ensureTopHistory, loadCore, settings, state, toggleBookmark } from '@/store'
+import { openReward, unlockedToday } from '@/lib/unlock'
 
 const router = useRouter()
 const expanded = ref<Set<string>>(new Set())
@@ -48,7 +50,15 @@ onMounted(() => {
       <p class="text-xs muted">{{ $t('top5.subtitle') }}</p>
     </header>
 
-    <section class="card grid grid-cols-3 gap-2 p-3">
+    <LockedCard
+      v-if="!unlockedToday"
+      :title="$t('unlock.top5Title')"
+      :message="$t('unlock.top5Message')"
+      :button="$t('unlock.button')"
+      @unlock="openReward"
+    />
+
+    <section v-if="unlockedToday" class="card grid grid-cols-3 gap-2 p-3">
       <div class="text-center">
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('top5.record') }}</p>
         <p class="text-2xl font-black tabular">{{ record.won }}/{{ record.settled }}</p>
@@ -65,7 +75,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="space-y-2">
+    <section v-if="unlockedToday" class="space-y-2">
       <h2 class="text-sm font-bold">{{ $t('top5.today') }}</h2>
       <div v-if="state.loading && !state.todayTop5.length" class="space-y-2">
         <div v-for="n in 3" :key="n" class="skeleton h-[96px]" />
@@ -82,12 +92,14 @@ onMounted(() => {
           :key="pick.matchId"
           :prediction="pick"
           :rank="index + 1"
+          :bookmarked="state.bookmarks.includes(pick.matchId)"
           @open="openMatch(pick.matchId, pick.date)"
+          @bookmark="toggleBookmark(pick.matchId)"
         />
       </div>
     </section>
 
-    <section class="space-y-2">
+    <section v-if="unlockedToday" class="space-y-2">
       <h2 class="text-sm font-bold">{{ $t('top5.history') }}</h2>
       <div v-if="!historyDays.length" class="card p-4 text-xs muted">{{ $t('top5.empty') }}</div>
       <div v-else class="space-y-1.5">
@@ -123,7 +135,9 @@ onMounted(() => {
               :key="pick.matchId"
               :prediction="pick"
               :rank="index + 1"
+              :bookmarked="state.bookmarks.includes(pick.matchId)"
               @open="openMatch(pick.matchId, pick.date)"
+              @bookmark="toggleBookmark(pick.matchId)"
             />
           </div>
         </article>

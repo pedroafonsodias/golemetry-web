@@ -43,7 +43,7 @@ function select(value: string) {
         class="flex min-w-[52px] shrink-0 flex-col items-center rounded-xl border px-2 py-1.5 transition-colors"
         :class="
           modelValue === day.iso
-            ? 'border-brand-700 bg-brand-700 text-white'
+            ? 'border-primary bg-primary text-on-primary'
             : 'border-[var(--line)] bg-[var(--card)] text-slate-600 hover:border-brand-300 dark:text-slate-300'
         "
         @click="select(day.iso)"

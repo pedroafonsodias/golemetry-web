@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown, ChevronRight, Search } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
 import CountryFlag from '@/components/CountryFlag.vue'
 import DateStrip from '@/components/DateStrip.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import LockedCard from '@/components/LockedCard.vue'
 import MatchCard from '@/components/MatchCard.vue'
 import Segmented from '@/components/Segmented.vue'
 import type { Prediction } from '@/api/types'
 import { hasFinished, hasPublicPrediction } from '@/lib/model'
 import { todayIso } from '@/lib/format'
+import { openReward, unlockedToday } from '@/lib/unlock'
 import { leagueOptions, loadDate, settings, state, toggleBookmark } from '@/store'
 
 const router = useRouter()
-const date = ref(todayIso())
+const route = useRoute()
+const date = ref(typeof route.query.date === 'string' && route.query.date ? route.query.date : todayIso())
 const dayPredictions = ref<Prediction[]>([])
 const loadingDay = ref(false)
 const mode = ref('all')
@@ -38,6 +41,12 @@ async function loadDay() {
 
 onMounted(loadDay)
 watch(date, loadDay)
+watch(
+  () => route.query.date,
+  (value) => {
+    if (typeof value === 'string' && value && value !== date.value) date.value = value
+  },
+)
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -54,6 +63,8 @@ const filtered = computed(() => {
     return true
   })
 })
+
+const isTodayLocked = computed(() => date.value === todayIso() && !unlockedToday.value)
 
 const groups = computed(() => {
   const map = new Map<string, Prediction[]>()
@@ -123,6 +134,14 @@ function openMatch(prediction: Prediction) {
 
     <Segmented v-model="mode" :options="modes" size="sm" />
 
+    <LockedCard
+      v-if="isTodayLocked"
+      :title="$t('unlock.todayTitle')"
+      :message="$t('unlock.todayMessage')"
+      :button="$t('unlock.button')"
+      @unlock="openReward"
+    />
+    <template v-else>
     <div v-if="loadingDay" class="space-y-2">
       <div v-for="n in 4" :key="n" class="skeleton h-[96px]" />
     </div>
@@ -170,6 +189,8 @@ function openMatch(prediction: Prediction) {
         </div>
       </section>
     </div>
+
+    </template>
 
     <AdSlot slot="matches" />
   </div>

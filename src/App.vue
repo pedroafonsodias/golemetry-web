@@ -2,6 +2,7 @@
 import { RouterView } from 'vue-router'
 import AppShell from '@/components/AppShell.vue'
 import AutoAds from '@/components/AutoAds.vue'
+import RewardAdModal from '@/components/RewardAdModal.vue'
 import ConsentBanner from '@/components/ConsentBanner.vue'
 </script>
 
@@ -10,5 +11,6 @@ import ConsentBanner from '@/components/ConsentBanner.vue'
     <RouterView />
   </AppShell>
   <AutoAds />
+  <RewardAdModal />
   <ConsentBanner />
 </template>

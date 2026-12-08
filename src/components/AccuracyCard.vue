@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Prediction } from '@/api/types'
-import { accuracyOf, top5Record } from '@/lib/model'
-import { addDays, isoDate } from '@/lib/format'
+import { accuracyOf, type AccuracyStats } from '@/lib/model'
+import { addDays, isoDate, localeFor } from '@/lib/format'
+import { settings } from '@/store'
 
 const props = defineProps<{
   yesterday: Prediction[]
@@ -12,100 +13,172 @@ const props = defineProps<{
 
 const yesterdayStats = computed(() => accuracyOf(props.yesterday, 0.5))
 const weekStats = computed(() => accuracyOf(props.week, 0.5))
-const topRecord = computed(() => top5Record(props.topHistory))
+
+const locale = computed(() => localeFor(settings.lang))
+const weekdayFormatter = computed(
+  () => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }),
+)
+const dateFormatter = computed(
+  () => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }),
+)
 
 const daily = computed(() => {
   const today = new Date()
   const byDate = new Map<string, Prediction[]>()
-  for (const p of props.week) {
-    const list = byDate.get(p.date) ?? []
-    list.push(p)
-    byDate.set(p.date, list)
+  for (const prediction of props.week) {
+    const list = byDate.get(prediction.date) ?? []
+    list.push(prediction)
+    byDate.set(prediction.date, list)
   }
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(today, -(index + 1))
     const key = isoDate(date)
-    const all = accuracyOf(byDate.get(key) ?? [], 0.5)
-    const top = accuracyOf(props.topHistory[key] ?? [])
     return {
       key,
-      weekday: date.toLocaleDateString(undefined, { weekday: 'narrow' }),
-      all,
-      top,
+      weekday: weekdayFormatter.value.format(date),
+      dateLabel: dateFormatter.value.format(date),
+      all: accuracyOf(byDate.get(key) ?? [], 0.5),
+      top: accuracyOf(props.topHistory[key] ?? []),
     }
   }).reverse()
 })
 
-function pct(value: number | null) {
-  return value == null ? 0 : Math.max(3, value)
+// The Android card sums each day's canonical Top 5 rather than ranking the
+// whole week, so the header always matches the Top 5 tab.
+const weekTop5 = computed<AccuracyStats>(() => {
+  let correct = 0
+  let settled = 0
+  for (const day of daily.value) {
+    correct += day.top.correct
+    settled += day.top.settled
+  }
+  return {
+    correct,
+    settled,
+    percent: settled > 0 ? Math.round((correct * 100) / settled) : null,
+  }
+})
+
+function percentText(stats: AccuracyStats): string {
+  return stats.percent == null ? '—' : `${stats.percent}%`
+}
+
+function barHeight(value: number | null): number {
+  return value == null ? 3 : 4 + (26 * value) / 100
+}
+
+function barColor(value: number | null): string {
+  return value == null ? 'var(--surface-container-highest)' : 'var(--success)'
 }
 </script>
 
 <template>
   <article class="card p-4">
-    <div class="flex items-center justify-between">
-      <h2 class="text-sm font-bold">{{ $t('home.accuracy') }}</h2>
-      <span class="text-[10px] muted">{{ $t('home.last7') }}</span>
+    <h2 class="text-sm font-bold">{{ $t('home.accuracy') }}</h2>
+    <p class="text-[9px] leading-tight muted">{{ $t('home.floorNote') }}</p>
+
+    <div class="mt-2 flex items-stretch">
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[11px] muted">{{ $t('home.yesterday') }}</p>
+        <p class="mt-0.5 text-2xl font-bold leading-none text-primary tabular">
+          {{ percentText(yesterdayStats) }}
+        </p>
+        <p class="mt-1 truncate text-[10px] muted">
+          {{
+            yesterdayStats.settled > 0
+              ? $t('home.correctCount', {
+                  correct: yesterdayStats.correct,
+                  settled: yesterdayStats.settled,
+                })
+              : $t('home.noResults')
+          }}
+        </p>
+      </div>
+      <div class="mx-3 h-11 w-px shrink-0 bg-[var(--outline-variant)]" />
+      <div class="min-w-0 flex-1 pl-0.5">
+        <p class="truncate text-[11px] muted">{{ $t('home.last7') }}</p>
+        <p class="mt-0.5 text-2xl font-bold leading-none text-primary tabular">
+          {{ percentText(weekStats) }}
+        </p>
+        <p class="mt-1 truncate text-[10px] muted">
+          {{
+            weekStats.settled > 0
+              ? $t('home.correctCount', {
+                  correct: weekStats.correct,
+                  settled: weekStats.settled,
+                })
+              : $t('home.noResults')
+          }}
+        </p>
+      </div>
+      <div class="mx-3 h-11 w-px shrink-0 bg-[var(--outline-variant)]" />
+      <div class="min-w-0 flex-1 pl-0.5">
+        <p class="truncate text-[11px] muted">{{ $t('home.top5') }}</p>
+        <p class="mt-0.5 text-2xl font-bold leading-none text-primary tabular">
+          {{ percentText(weekTop5) }}
+        </p>
+        <p class="mt-1 truncate text-[10px] muted">
+          {{
+            weekTop5.settled > 0
+              ? $t('home.correctCount', {
+                  correct: weekTop5.correct,
+                  settled: weekTop5.settled,
+                })
+              : $t('home.noResults')
+          }}
+        </p>
+      </div>
     </div>
 
-    <div class="mt-3 grid grid-cols-3 gap-2">
-      <div class="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-800/50">
-        <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('home.yesterday') }}</p>
-        <p class="mt-1 text-2xl font-black leading-none tabular">
-          {{ yesterdayStats.percent ?? '—' }}<span class="text-sm">%</span>
-        </p>
-        <p class="mt-1 text-[10px] muted tabular">
-          {{ yesterdayStats.correct }}/{{ yesterdayStats.settled }}
-        </p>
-      </div>
-      <div class="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-800/50">
-        <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('home.last7') }}</p>
-        <p class="mt-1 text-2xl font-black leading-none tabular">
-          {{ weekStats.percent ?? '—' }}<span class="text-sm">%</span>
-        </p>
-        <p class="mt-1 text-[10px] muted tabular">{{ weekStats.correct }}/{{ weekStats.settled }}</p>
-      </div>
-      <div class="rounded-xl bg-brand-50 px-2 py-2 dark:bg-brand-900/30">
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-brand-800 dark:text-brand-200">
-          {{ $t('home.top5') }}
-        </p>
-        <p class="mt-1 text-2xl font-black leading-none tabular text-brand-800 dark:text-brand-200">
-          {{ topRecord.percent ?? '—' }}<span class="text-sm">%</span>
-        </p>
-        <p class="mt-1 text-[10px] text-brand-700/80 dark:text-brand-300/80 tabular">
-          {{ topRecord.won }}/{{ topRecord.settled }}
-        </p>
-      </div>
+    <div class="mt-3 flex items-center">
+      <span class="flex-1 text-[11px] muted">{{ $t('home.dailyLabel') }}</span>
+      <span class="inline-flex items-center gap-1">
+        <span class="h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
+        <span class="text-[9px] muted">{{ $t('home.legendAll') }}</span>
+      </span>
+      <span class="ml-2 inline-flex items-center gap-1">
+        <span class="h-1.5 w-1.5 rounded-full bg-[var(--secondary)]" />
+        <span class="text-[9px] muted">{{ $t('home.legendTop5') }}</span>
+      </span>
     </div>
 
-    <div class="mt-4 flex h-20 items-end justify-between gap-1.5">
-      <div v-for="day in daily" :key="day.key" class="flex min-w-0 flex-1 flex-col items-center gap-1">
-        <div class="flex h-16 w-full items-end justify-center gap-0.5">
-          <div
-            class="w-1/3 rounded-t bg-brand-500/80"
-            :style="{ height: `${pct(day.all.percent)}%` }"
-            :title="`${day.key}: ${day.all.percent ?? '—'}% (${day.all.correct}/${day.all.settled})`"
+    <div class="mt-1.5 flex w-full gap-1">
+      <div
+        v-for="day in daily"
+        :key="day.key"
+        class="flex min-w-0 flex-1 flex-col items-center"
+      >
+        <div class="flex gap-[2px]">
+          <span class="text-[8px] font-bold tabular" :style="{ color: 'var(--success)' }">
+            {{ day.all.percent ?? '–' }}
+          </span>
+          <span class="text-[8px] font-bold tabular" :style="{ color: 'var(--secondary)' }">
+            {{ day.top.percent ?? '–' }}
+          </span>
+        </div>
+        <div class="mt-0.5 flex h-[30px] items-end gap-[2px]">
+          <span
+            class="w-[6px] rounded-[3px]"
+            :style="{
+              height: `${barHeight(day.all.percent)}px`,
+              background: barColor(day.all.percent),
+            }"
           />
-          <div
-            class="w-1/3 rounded-t bg-amber-400"
-            :style="{ height: `${pct(day.top.percent)}%` }"
-            :title="`Top 5 ${day.key}: ${day.top.percent ?? '—'}% (${day.top.correct}/${day.top.settled})`"
+          <span
+            class="w-[6px] rounded-[3px]"
+            :style="{
+              height: `${barHeight(day.top.percent)}px`,
+              background: day.top.percent == null ? 'var(--surface-container-highest)' : 'var(--secondary)',
+            }"
           />
         </div>
-        <span class="text-[9px] font-semibold uppercase muted">{{ day.weekday }}</span>
+        <span class="mt-0.5 max-w-full truncate text-[9px] leading-[10px] muted">
+          {{ day.weekday }}
+        </span>
+        <span class="max-w-full truncate text-[7px] leading-[8px] muted">
+          {{ day.dateLabel }}
+        </span>
       </div>
-    </div>
-
-    <div class="mt-2 flex items-center justify-between text-[10px] muted">
-      <span class="inline-flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-brand-500/80" /> {{ $t('common.all') }}
-      </span>
-      <span class="inline-flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-amber-400" /> {{ $t('home.top5') }}
-      </span>
-      <span class="tabular">
-        {{ topRecord.days }} {{ $t('top5.days') }} · {{ topRecord.won }}/{{ topRecord.settled }}
-      </span>
     </div>
   </article>
 </template>

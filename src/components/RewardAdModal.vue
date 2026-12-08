@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import AdSlot from './AdSlot.vue'
+import Modal from './Modal.vue'
+import { ADS } from '@/config/ads'
+import { settings } from '@/store'
+import { closeReward, unlockState, unlockToday } from '@/lib/unlock'
+
+const remaining = ref(0)
+let timer: number | undefined
+
+const adAvailable = computed(
+  () => ADS.enabled && settings.adsConsent === 'accepted',
+)
+const rewardedConfigured = computed(() => {
+  const slot = ADS.slots.rewarded
+  return !!slot && slot !== '0000000000'
+})
+const canContinue = computed(() => remaining.value <= 0)
+
+function stopTimer() {
+  if (timer !== undefined) {
+    window.clearInterval(timer)
+    timer = undefined
+  }
+}
+
+function startTimer() {
+  stopTimer()
+  // AdSense has no rewarded format: show an ad unit and a short timer. A true
+  // rewarded unit can replace this when an Ad Manager/rewarded network exists.
+  remaining.value = adAvailable.value ? 5 : 1
+  timer = window.setInterval(() => {
+    if (remaining.value > 0) {
+      remaining.value -= 1
+    } else {
+      stopTimer()
+    }
+  }, 1000)
+}
+
+watch(
+  () => unlockState.rewardOpen,
+  (open) => {
+    if (open) startTimer()
+    else stopTimer()
+  },
+  { immediate: true },
+)
+
+function finish() {
+  if (!canContinue.value) return
+  unlockToday()
+}
+</script>
+
+<template>
+  <Modal
+    v-if="unlockState.rewardOpen"
+    :title="$t('ads.label')"
+    @close="closeReward"
+  >
+    <div class="space-y-3 text-center">
+      <p class="text-xs leading-relaxed muted">{{ $t('unlock.adHint') }}</p>
+
+      <div
+        v-if="adAvailable && rewardedConfigured"
+        class="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]"
+      >
+        <AdSlot slot="rewarded" manual />
+      </div>
+      <div
+        v-else-if="adAvailable"
+        class="flex min-h-[170px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--line)] bg-[var(--surface-container-low)] px-4 py-5 text-center"
+      >
+        <span class="text-[10px] font-semibold uppercase tracking-wider muted">
+          {{ $t('ads.label') }}
+        </span>
+        <span class="text-xs muted">{{ $t('unlock.rewardedPlaceholder') }}</span>
+      </div>
+      <p
+        v-else
+        class="rounded-xl bg-[var(--surface-container)] p-4 text-xs leading-relaxed muted"
+      >
+        {{ $t('unlock.noAd') }}
+      </p>
+
+      <p v-if="remaining > 0" class="text-xs font-semibold">
+        {{ $t('unlock.continueIn', { seconds: remaining }) }}
+      </p>
+      <button
+        type="button"
+        class="btn btn-primary w-full"
+        :disabled="!canContinue"
+        @click="finish"
+      >
+        {{ $t('unlock.continue') }}
+      </button>
+    </div>
+  </Modal>
+</template>

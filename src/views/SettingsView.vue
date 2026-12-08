@@ -58,7 +58,7 @@ async function newIdentity() {
           class="flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold"
           :class="
             settings.lang === locale
-              ? 'border-brand-700 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200'
+              ? 'border-primary bg-primary-container text-on-primary-container'
               : 'border-[var(--line)] muted'
           "
           @click="setLanguage(locale)"
@@ -93,7 +93,7 @@ async function newIdentity() {
           class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs"
           :class="
             settings.favorites.includes(league.leagueId)
-              ? 'bg-brand-50 font-semibold text-brand-800 dark:bg-brand-900/30 dark:text-brand-200'
+              ? 'bg-primary-container font-semibold text-on-primary-container'
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
           "
           @click="toggleFavorite(league.leagueId)"
@@ -102,7 +102,7 @@ async function newIdentity() {
             class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
             :class="
               settings.favorites.includes(league.leagueId)
-                ? 'border-brand-700 bg-brand-700 text-white'
+                ? 'border-primary bg-primary text-on-primary'
                 : 'border-[var(--line)]'
             "
           >

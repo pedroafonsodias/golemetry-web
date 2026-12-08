@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Bookmark, BookmarkCheck } from '@lucide/vue'
+import { Heart } from '@lucide/vue'
 import type { Prediction } from '@/api/types'
 import {
-  hasFinished,
   hasPublicPrediction,
   isPredictionCorrect,
+  kickoffTime,
   predictionLabel,
   scoreOrXg,
 } from '@/lib/model'
 import CountryFlag from './CountryFlag.vue'
+import LeagueLogo from './LeagueLogo.vue'
 import Pill from './Pill.vue'
-import StatusChip from './StatusChip.vue'
 import TeamLogo from './TeamLogo.vue'
 
 const props = withDefaults(
@@ -26,78 +26,95 @@ const props = withDefaults(
 
 const emit = defineEmits<{ open: []; bookmark: [] }>()
 
+const hasPick = computed(() => hasPublicPrediction(props.prediction))
 const correct = computed(() =>
-  hasPublicPrediction(props.prediction) ? isPredictionCorrect(props.prediction) : null,
+  hasPick.value ? isPredictionCorrect(props.prediction) : null,
 )
 const label = computed(() => predictionLabel(props.prediction))
-const finished = computed(() => hasFinished(props.prediction))
+const probabilities = computed(() => {
+  if (!hasPick.value) return []
+  const p = props.prediction
+  return [
+    p.homeWinProbability != null ? `1 ${Math.round(p.homeWinProbability * 100)}%` : null,
+    p.drawProbability != null ? `X ${Math.round(p.drawProbability * 100)}%` : null,
+    p.awayWinProbability != null ? `2 ${Math.round(p.awayWinProbability * 100)}%` : null,
+  ].filter((value): value is string => !!value)
+})
 </script>
 
 <template>
   <article
-    class="card card-hover w-full cursor-pointer px-3 py-2.5 text-left"
+    class="card card-hover relative w-full cursor-pointer overflow-hidden px-3 py-3 pl-4 text-left"
     role="button"
     tabindex="0"
     @click="emit('open')"
     @keydown.enter="emit('open')"
     @keydown.space.prevent="emit('open')"
   >
-    <div class="flex items-center gap-2">
-      <StatusChip :prediction="prediction" />
-      <template v-if="showLeague">
-        <span class="min-w-0 flex-1 truncate text-[11px] font-medium muted">
-          <CountryFlag :code="prediction.countryCode" :name="prediction.country" :size="10" class="mr-1 align-[-1px]" />
-          {{ prediction.league }}
-        </span>
-      </template>
+    <span
+      v-if="correct !== null"
+      class="absolute inset-y-0 left-0 w-1"
+      :style="{ background: correct ? 'var(--success)' : 'var(--error)' }"
+    />
+
+    <div class="flex items-center gap-1.5">
+      <CountryFlag
+        :code="prediction.countryCode"
+        :name="prediction.country"
+        :size="14"
+      />
+      <LeagueLogo :id="prediction.leagueId" :name="prediction.league" :size="14" />
+      <span v-if="showLeague" class="min-w-0 flex-1 truncate text-xs muted">
+        {{ prediction.league }}
+      </span>
       <span v-else class="flex-1" />
+      <span class="text-xs font-bold muted tabular">{{ kickoffTime(prediction) }}</span>
+    </div>
+
+    <div class="mt-2 flex items-center gap-2">
+      <TeamLogo :id="prediction.homeTeamId" :name="prediction.homeTeam" :size="24" />
+      <span class="min-w-0 flex-1 truncate text-sm font-bold">
+        {{ prediction.homeTeam }}
+      </span>
+      <span class="shrink-0 px-2 text-sm font-bold text-primary tabular">
+        {{ scoreOrXg(prediction) }}
+      </span>
+      <span class="min-w-0 flex-1 truncate text-right text-sm font-bold">
+        {{ prediction.awayTeam }}
+      </span>
+      <TeamLogo :id="prediction.awayTeamId" :name="prediction.awayTeam" :size="24" />
+    </div>
+
+    <div class="mt-2 flex items-center gap-1.5">
+      <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <Pill v-if="hasPick" variant="brand">{{ label }}</Pill>
+        <Pill v-else variant="neutral">{{ $t('match.noPrediction') }}</Pill>
+        <Pill v-if="prediction.backfilled" variant="warning">
+          {{ $t('match.backfilled') }}
+        </Pill>
+        <Pill v-if="correct === true" variant="success">{{ $t('common.correct') }}</Pill>
+        <Pill v-else-if="correct === false" variant="danger">{{ $t('common.wrong') }}</Pill>
+        <Pill
+          v-for="probability in probabilities"
+          :key="probability"
+          variant="neutral"
+        >
+          {{ probability }}
+        </Pill>
+      </div>
       <button
         v-if="showBookmark"
         type="button"
-        class="rounded-full p-1 text-slate-400 hover:text-brand-600"
+        class="shrink-0 rounded-full p-1 text-[var(--on-surface-variant)]"
         :aria-label="$t('common.save')"
         @click.stop="emit('bookmark')"
       >
-        <BookmarkCheck v-if="bookmarked" :size="15" class="text-brand-600" />
-        <Bookmark v-else :size="15" />
+        <Heart
+          :size="17"
+          :fill="bookmarked ? 'currentColor' : 'none'"
+          :class="bookmarked ? 'text-primary' : ''"
+        />
       </button>
-    </div>
-
-    <div class="mt-1.5 flex flex-col gap-1">
-      <div class="flex items-center gap-2">
-        <TeamLogo :id="prediction.homeTeamId" :name="prediction.homeTeam" :size="22" />
-        <span class="min-w-0 flex-1 truncate text-[13px] font-semibold">
-          {{ prediction.homeTeam }}
-        </span>
-        <span v-if="finished" class="tabular text-sm font-black">
-          {{ prediction.homeGoals ?? prediction.homeScore ?? '–' }}
-        </span>
-      </div>
-      <div class="flex items-center gap-2">
-        <TeamLogo :id="prediction.awayTeamId" :name="prediction.awayTeam" :size="22" />
-        <span class="min-w-0 flex-1 truncate text-[13px] font-semibold">
-          {{ prediction.awayTeam }}
-        </span>
-        <span v-if="finished" class="tabular text-sm font-black">
-          {{ prediction.awayGoals ?? prediction.awayScore ?? '–' }}
-        </span>
-      </div>
-    </div>
-
-    <div class="mt-2 flex flex-wrap items-center gap-1.5">
-      <template v-if="hasPublicPrediction(prediction)">
-        <Pill variant="brand">{{ label }} · {{ Math.round((prediction.confidence ?? 0) * 100) }}%</Pill>
-      </template>
-      <Pill v-else variant="outline">{{ $t('match.noPrediction') }}</Pill>
-
-      <Pill v-if="correct === true" variant="success">{{ $t('common.correct') }}</Pill>
-      <Pill v-else-if="correct === false" variant="danger">{{ $t('common.wrong') }}</Pill>
-
-      <Pill v-if="prediction.backfilled" variant="warning">{{ $t('match.backfilled') }}</Pill>
-
-      <span v-if="finished" class="ml-auto text-[11px] muted tabular">
-        {{ scoreOrXg(prediction) }}
-      </span>
     </div>
   </article>
 </template>

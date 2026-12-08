@@ -5,6 +5,7 @@ import { Check, Plus, Sparkles, Trash2 } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
 import AiBetCard from '@/components/AiBetCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import LockedCard from '@/components/LockedCard.vue'
 import Pill from '@/components/Pill.vue'
 import Segmented from '@/components/Segmented.vue'
 import type { Prediction } from '@/api/types'
@@ -31,6 +32,7 @@ import {
 import { betFromCombo, betFromSingle } from '@/lib/placed'
 import { fmtOdds, fmtPct } from '@/lib/format'
 import { addBet, settings, state } from '@/store'
+import { openReward, unlockedToday } from '@/lib/unlock'
 
 const router = useRouter()
 
@@ -261,6 +263,14 @@ const quickPrompts = computed(() => [
       <p class="text-xs muted">{{ $t('ai.subtitle') }}</p>
     </header>
 
+    <LockedCard
+      v-if="!unlockedToday"
+      :title="$t('unlock.aiTitle')"
+      :message="$t('unlock.aiMessage')"
+      :button="$t('unlock.button')"
+      @unlock="openReward"
+    />
+    <div v-if="unlockedToday" class="space-y-3">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <Segmented v-model="range" :options="rangeOptions" size="sm" />
       <Segmented v-model="tab" :options="tabs" size="sm" />
@@ -303,7 +313,7 @@ const quickPrompts = computed(() => [
           class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
           :class="
             risk === Number(option.value)
-              ? 'border-brand-700 bg-brand-700 text-white'
+              ? 'border-primary bg-primary text-on-primary'
               : 'border-[var(--line)] muted'
           "
           @click="risk = Number(option.value)"
@@ -423,14 +433,14 @@ const quickPrompts = computed(() => [
           :key="legKey(row)"
           type="button"
           class="card flex w-full items-center gap-2 px-3 py-2 text-left"
-          :class="selectedKeys.includes(legKey(row)) ? '!border-brand-500' : ''"
+          :class="selectedKeys.includes(legKey(row)) ? '!border-primary' : ''"
           @click="toggle(row)"
         >
           <span
             class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
             :class="
               selectedKeys.includes(legKey(row))
-                ? 'border-brand-700 bg-brand-700 text-white'
+                ? 'border-primary bg-primary text-on-primary'
                 : 'border-[var(--line)]'
             "
           >
@@ -526,5 +536,6 @@ const quickPrompts = computed(() => [
     </p>
 
     <AdSlot slot="ai" />
+    </div>
   </div>
 </template>

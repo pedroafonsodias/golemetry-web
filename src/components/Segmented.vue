@@ -9,7 +9,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
 
 <template>
   <div
-    class="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 no-scrollbar dark:bg-slate-800/80"
+    class="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-[var(--surface-container)] p-1 no-scrollbar"
   >
     <button
       v-for="option in options"
@@ -19,8 +19,8 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
       :class="[
         size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
         modelValue === option.value
-          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100',
+          ? 'bg-secondary-container text-on-secondary-container'
+          : 'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]',
       ]"
       @click="$emit('update:modelValue', option.value)"
     >

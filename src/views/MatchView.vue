@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Bookmark, BookmarkCheck, Plus } from '@lucide/vue'
+import { ArrowLeft, Heart, Plus } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
 import CountryFlag from '@/components/CountryFlag.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -133,8 +133,11 @@ onMounted(ensurePrediction)
             :aria-label="$t('common.save')"
             @click="toggleBookmark(prediction.matchId)"
           >
-            <BookmarkCheck v-if="bookmarked" :size="17" class="text-brand-600" />
-            <Bookmark v-else :size="17" />
+            <Heart
+              :size="17"
+              :fill="bookmarked ? 'currentColor' : 'none'"
+              :class="bookmarked ? 'text-primary' : ''"
+            />
           </button>
         </div>
 

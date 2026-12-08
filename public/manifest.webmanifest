@@ -1,18 +1,12 @@
 {
-  "name": "Golemetry",
-  "short_name": "Golemetry",
-  "description": "AI football predictions, daily Top 5, AI bets and bankroll tracking.",
+  "name": "GoLemetry",
+  "short_name": "GoLemetry",
+  "description": "GoLemetry — AI football predictions, daily Top 5, AI bets and bankroll tracking.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b1220",
   "theme_color": "#1B5E20",
   "icons": [
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
