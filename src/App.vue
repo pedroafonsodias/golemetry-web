@@ -38,6 +38,8 @@ onMounted(async () => {
   const sessionId = typeof route.query.session_id === 'string' ? route.query.session_id : ''
   if (purchase !== 'success' || !sessionId) return
 
+  // Consume the redirect once; a refresh should not re-run the confirmation.
+  clearPurchaseQuery()
   showNotice(t('settings.removeAdsChecking'))
   const result = await completeRemoveAdsPurchase(sessionId)
   showNotice(
@@ -47,7 +49,6 @@ onMounted(async () => {
         ? t('settings.removeAdsPending')
         : t('settings.removeAdsError'),
   )
-  clearPurchaseQuery()
 })
 </script>
 
