@@ -5,6 +5,7 @@ import { ArrowLeft, Heart, Plus } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
 import CountryFlag from '@/components/CountryFlag.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import LockedCard from '@/components/LockedCard.vue'
 import Pill from '@/components/Pill.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import TeamLogo from '@/components/TeamLogo.vue'
@@ -29,6 +30,8 @@ import {
   state,
   toggleBookmark,
 } from '@/store'
+import { todayIso } from '@/lib/format'
+import { openReward, unlockedToday } from '@/lib/unlock'
 
 const route = useRoute()
 const router = useRouter()
@@ -50,6 +53,11 @@ const correct = computed(() =>
 const label = computed(() => (prediction.value ? predictionLabel(prediction.value) : null))
 const bookmarked = computed(
   () => !!prediction.value && state.bookmarks.includes(prediction.value.matchId),
+)
+// A direct link to a match today is still today's paid content. History and
+// future matches stay free; after the unlock the detail appears immediately.
+const todayLocked = computed(
+  () => prediction.value?.date === todayIso() && !unlockedToday.value,
 )
 
 const probabilities = computed(() => {
@@ -164,24 +172,34 @@ onMounted(ensurePrediction)
             <span v-if="prediction.venue"> · {{ prediction.venue }}</span>
           </p>
 
-          <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-            <template v-if="hasPublicPrediction(prediction)">
-              <Pill variant="brand" class="!text-sm !px-3 !py-1">
-                {{ label }} · {{ Math.round((prediction.confidence ?? 0) * 100) }}%
-              </Pill>
-            </template>
-            <Pill v-else variant="outline">{{ $t('match.noPrediction') }}</Pill>
-            <Pill v-if="correct === true" variant="success">{{ $t('common.correct') }}</Pill>
-            <Pill v-else-if="correct === false" variant="danger">{{ $t('common.wrong') }}</Pill>
-            <Pill v-if="prediction.backfilled" variant="warning">{{ $t('match.backfilled') }}</Pill>
-          </div>
-          <p v-if="!hasPublicPrediction(prediction)" class="mt-2 text-center text-[11px] muted">
-            {{ $t('match.noPredictionNote') }}
-          </p>
+          <template v-if="!todayLocked">
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              <template v-if="hasPublicPrediction(prediction)">
+                <Pill variant="brand" class="!text-sm !px-3 !py-1">
+                  {{ label }} · {{ Math.round((prediction.confidence ?? 0) * 100) }}%
+                </Pill>
+              </template>
+              <Pill v-else variant="outline">{{ $t('match.noPrediction') }}</Pill>
+              <Pill v-if="correct === true" variant="success">{{ $t('common.correct') }}</Pill>
+              <Pill v-else-if="correct === false" variant="danger">{{ $t('common.wrong') }}</Pill>
+              <Pill v-if="prediction.backfilled" variant="warning">{{ $t('match.backfilled') }}</Pill>
+            </div>
+            <p v-if="!hasPublicPrediction(prediction)" class="mt-2 text-center text-[11px] muted">
+              {{ $t('match.noPredictionNote') }}
+            </p>
+          </template>
         </div>
       </section>
 
-      <section v-if="probabilities.length" class="card p-4">
+      <LockedCard
+        v-if="todayLocked"
+        :title="$t('unlock.todayTitle')"
+        :message="$t('unlock.todayMessage')"
+        :button="$t('unlock.button')"
+        @unlock="openReward"
+      />
+
+      <section v-if="!todayLocked && probabilities.length" class="card p-4">
         <h2 class="text-sm font-bold">{{ $t('match.probabilities') }}</h2>
         <div class="mt-3 space-y-2">
           <div v-for="row in probabilities" :key="row.key">
@@ -222,7 +240,7 @@ onMounted(ensurePrediction)
         </div>
       </section>
 
-      <section v-if="suggested.length" class="card p-4">
+      <section v-if="!todayLocked && suggested.length" class="card p-4">
         <h2 class="text-sm font-bold">{{ $t('match.markets') }}</h2>
         <ul class="mt-2 divide-y divide-[var(--line)]">
           <li v-for="bet in suggested" :key="bet.type" class="flex items-center gap-2 py-2">
@@ -238,7 +256,7 @@ onMounted(ensurePrediction)
         </ul>
       </section>
 
-      <section v-if="aiBets.length" class="card p-4">
+      <section v-if="!todayLocked && aiBets.length" class="card p-4">
         <h2 class="text-sm font-bold">{{ $t('match.aiBets') }}</h2>
         <ul class="mt-2 space-y-2">
           <li v-for="bet in aiBets" :key="bet.type" class="rounded-xl border border-[var(--line)] p-2.5">
@@ -266,12 +284,12 @@ onMounted(ensurePrediction)
         </ul>
       </section>
 
-      <section v-if="prediction.analysis" class="card p-4">
+      <section v-if="!todayLocked && prediction.analysis" class="card p-4">
         <h2 class="text-sm font-bold">{{ $t('common.analysis') }}</h2>
         <p class="mt-1 text-xs leading-relaxed muted">{{ prediction.analysis }}</p>
       </section>
 
-      <section v-if="prediction.newsImpact?.summary" class="card p-4">
+      <section v-if="!todayLocked && prediction.newsImpact?.summary" class="card p-4">
         <h2 class="text-sm font-bold">{{ $t('match.news') }}</h2>
         <p class="mt-1 text-xs leading-relaxed muted">{{ prediction.newsImpact.summary }}</p>
       </section>
