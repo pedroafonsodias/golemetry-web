@@ -1,0 +1,384 @@
+import { computed, reactive } from 'vue'
+import {
+  ApiError,
+  configureApi,
+  getLeagues,
+  getPredictions,
+  getTopPredictions,
+} from '@/api/client'
+import type { LeagueSimple, Prediction } from '@/api/types'
+import { isoDate, addDays, todayIso } from '@/lib/format'
+import type { PlacedBet } from '@/lib/bankroll'
+import { isSupportedLocale, setLocale, type AppLocale } from '@/i18n'
+
+const SETTINGS_KEY = 'golemetry.settings.v1'
+const BETS_KEY = 'golemetry.bets.v1'
+const BOOKMARKS_KEY = 'golemetry.bookmarks.v1'
+
+export type ThemeMode = 'light' | 'dark' | 'system'
+export type AdsConsent = 'accepted' | 'declined' | null
+
+export interface Settings {
+  lang: AppLocale
+  theme: ThemeMode
+  apiBase: string
+  apiKey: string
+  favorites: number[]
+  startingBankroll: number
+  unitStake: number
+  adsConsent: AdsConsent
+  adsRemoved: boolean
+}
+
+const defaultSettings = (): Settings => ({
+  lang: 'en',
+  theme: 'system',
+  apiBase: import.meta.env.VITE_API_BASE || 'https://golemetry.nexumbra.eu',
+  apiKey: import.meta.env.VITE_API_KEY || '',
+  favorites: [],
+  startingBankroll: 100,
+  unitStake: 10,
+  adsConsent: null,
+  adsRemoved: false,
+})
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    return { ...fallback, ...(JSON.parse(raw) as object) } as T
+  } catch {
+    return fallback
+  }
+}
+
+function readArray<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T[]) : []
+  } catch {
+    return []
+  }
+}
+
+const settings = reactive<Settings>(readJson(SETTINGS_KEY, defaultSettings()))
+
+if (!isSupportedLocale(settings.lang)) settings.lang = 'en'
+
+export const state = reactive({
+  ready: false,
+  loading: false,
+  errorKey: '',
+  errorDetail: '',
+  today: [] as Prediction[],
+  todayTop5: [] as Prediction[],
+  yesterday: [] as Prediction[],
+  yesterdayTop5: [] as Prediction[],
+  week: [] as Prediction[],
+  topHistory: {} as Record<string, Prediction[]>,
+  leagues: [] as LeagueSimple[],
+  bets: readArray<PlacedBet>(BETS_KEY),
+  bookmarks: readArray<string>(BOOKMARKS_KEY),
+})
+
+const predictionCache = new Map<string, Prediction[]>()
+const topCache = new Map<string, Prediction[]>()
+
+export { settings }
+
+function persistSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+}
+
+function persistBets() {
+  localStorage.setItem(BETS_KEY, JSON.stringify(state.bets))
+}
+
+function persistBookmarks() {
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(state.bookmarks))
+}
+
+export function applyTheme() {
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  const dark = settings.theme === 'dark' || (settings.theme === 'system' && prefersDark)
+  document.documentElement.classList.toggle('dark', dark)
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', dark ? '#0b1220' : '#1B5E20')
+}
+
+export function setLanguage(lang: AppLocale) {
+  settings.lang = lang
+  setLocale(lang)
+  persistSettings()
+}
+
+export function setTheme(theme: ThemeMode) {
+  settings.theme = theme
+  applyTheme()
+  persistSettings()
+}
+
+export function setApiConfig(base: string, key: string) {
+  const changed = settings.apiBase !== base || settings.apiKey !== key
+  settings.apiBase = base.trim()
+  settings.apiKey = key.trim()
+  persistSettings()
+  configureApi({ base: settings.apiBase, key: settings.apiKey })
+  if (changed && settings.apiKey) void loadCore(true)
+}
+
+export function setStartingBankroll(value: number) {
+  settings.startingBankroll = Math.max(0, value)
+  persistSettings()
+}
+
+export function setUnitStake(value: number) {
+  settings.unitStake = Math.max(1, value)
+  persistSettings()
+}
+
+export function toggleFavorite(leagueId: number) {
+  const index = settings.favorites.indexOf(leagueId)
+  if (index >= 0) settings.favorites.splice(index, 1)
+  else settings.favorites.push(leagueId)
+  persistSettings()
+}
+
+export function toggleBookmark(matchId: string) {
+  const index = state.bookmarks.indexOf(matchId)
+  if (index >= 0) state.bookmarks.splice(index, 1)
+  else state.bookmarks.push(matchId)
+  persistBookmarks()
+}
+
+export function addBet(bet: PlacedBet) {
+  state.bets.push(bet)
+  persistBets()
+}
+
+export function removeBet(id: string) {
+  const index = state.bets.findIndex((bet) => bet.id === id)
+  if (index >= 0) {
+    state.bets.splice(index, 1)
+    persistBets()
+  }
+}
+
+export function setBetResult(id: string, result: 'WON' | 'LOST' | 'VOID' | null) {
+  const bet = state.bets.find((item) => item.id === id)
+  if (!bet) return
+  bet.resultOverride = result
+  persistBets()
+}
+
+export function clearBets() {
+  state.bets.splice(0, state.bets.length)
+  persistBets()
+}
+
+export function setAdsConsent(value: AdsConsent) {
+  settings.adsConsent = value
+  persistSettings()
+}
+
+export function setAdsRemoved(value: boolean) {
+  settings.adsRemoved = value
+  persistSettings()
+}
+
+export function resetLocalData() {
+  localStorage.removeItem(SETTINGS_KEY)
+  localStorage.removeItem(BETS_KEY)
+  localStorage.removeItem(BOOKMARKS_KEY)
+  Object.assign(settings, defaultSettings())
+  state.bets = []
+  state.bookmarks = []
+  setLocale(settings.lang)
+  applyTheme()
+  configureApi({ base: settings.apiBase, key: settings.apiKey })
+  if (settings.apiKey) void loadCore(true)
+}
+
+function mapError(error: unknown): { key: string; detail: string } {
+  if (error instanceof ApiError) {
+    switch (error.kind) {
+      case 'missingKey':
+        return { key: 'errors.missingKey', detail: error.message }
+      case 'unauthorized':
+        return { key: 'errors.unauthorized', detail: error.message }
+      case 'rateLimited':
+        return { key: 'errors.rateLimited', detail: error.message }
+      case 'server':
+        return { key: 'errors.server', detail: error.message }
+      case 'network':
+        return { key: 'errors.network', detail: error.message }
+      default:
+        return { key: 'errors.generic', detail: error.message }
+    }
+  }
+  return {
+    key: 'errors.generic',
+    detail: error instanceof Error ? error.message : String(error),
+  }
+}
+
+async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length)
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      const index = next++
+      results[index] = await fn(items[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return results
+}
+
+export async function loadPredictions(date: string, force = false): Promise<Prediction[]> {
+  if (!force && predictionCache.has(date)) return predictionCache.get(date)!
+  const response = await getPredictions(date, { includeLowConfidence: true })
+  const list = response.predictions ?? []
+  predictionCache.set(date, list)
+  return list
+}
+
+export async function loadTop(date: string, force = false): Promise<Prediction[]> {
+  if (!force && topCache.has(date)) return topCache.get(date)!
+  const response = await getTopPredictions(date, { limit: 5 })
+  const list = response.predictions ?? []
+  topCache.set(date, list)
+  return list
+}
+
+function lastSevenDays(): string[] {
+  const today = new Date()
+  return Array.from({ length: 7 }, (_, index) =>
+    isoDate(addDays(today, -(index + 1))),
+  )
+}
+
+export async function loadCore(force = false) {
+  if (!settings.apiKey) {
+    state.errorKey = 'errors.missingKey'
+    return
+  }
+  state.loading = true
+  state.errorKey = ''
+  state.errorDetail = ''
+  try {
+    const today = todayIso()
+    const yesterday = isoDate(addDays(new Date(), -1))
+    const days = lastSevenDays()
+
+    const [todayList, todayTop, yesterdayList, yesterdayTop] = await Promise.all([
+      loadPredictions(today, force),
+      loadTop(today, force),
+      loadPredictions(yesterday, force),
+      loadTop(yesterday, force),
+    ])
+
+    state.today = todayList
+    state.todayTop5 = todayTop
+    state.yesterday = yesterdayList
+    state.yesterdayTop5 = yesterdayTop
+
+    const weekLists = await mapLimit(days, 4, (date) => loadPredictions(date, force))
+    const topLists = await mapLimit(days, 4, (date) => loadTop(date, force))
+
+    state.week = weekLists.flat()
+    state.topHistory = Object.fromEntries(days.map((date, index) => [date, topLists[index]]))
+
+    try {
+      const leagues = await getLeagues(today)
+      state.leagues = leagues.leagues ?? []
+    } catch {
+      // Leagues are derived from predictions as a fallback.
+    }
+
+    state.ready = true
+  } catch (error) {
+    const mapped = mapError(error)
+    state.errorKey = mapped.key
+    state.errorDetail = mapped.detail
+  } finally {
+    state.loading = false
+  }
+}
+
+export async function loadDate(date: string) {
+  if (!settings.apiKey) return []
+  try {
+    return await loadPredictions(date)
+  } catch (error) {
+    const mapped = mapError(error)
+    state.errorKey = mapped.key
+    state.errorDetail = mapped.detail
+    return []
+  }
+}
+
+export async function ensureTopHistory() {
+  if (Object.keys(state.topHistory).length) return
+  try {
+    const days = lastSevenDays()
+    const lists = await mapLimit(days, 4, (date) => loadTop(date))
+    state.topHistory = Object.fromEntries(days.map((date, index) => [date, lists[index]]))
+  } catch {
+    // Home already surfaces the main error.
+  }
+}
+
+export function initApp() {
+  setLocale(settings.lang)
+  applyTheme()
+  configureApi({ base: settings.apiBase, key: settings.apiKey })
+  if (typeof window !== 'undefined') {
+    window
+      .matchMedia?.('(prefers-color-scheme: dark)')
+      .addEventListener?.('change', () => {
+        if (settings.theme === 'system') applyTheme()
+      })
+  }
+  if (settings.apiKey) void loadCore()
+  else state.ready = true
+}
+
+export const allPredictions = computed(() => {
+  const map = new Map<string, Prediction>()
+  const add = (list: Prediction[]) => {
+    for (const p of list) map.set(p.matchId, p)
+  }
+  add(state.today)
+  add(state.yesterday)
+  add(state.week)
+  for (const picks of Object.values(state.topHistory)) add(picks)
+  add(state.todayTop5)
+  add(state.yesterdayTop5)
+  return [...map.values()]
+})
+
+export const leagueOptions = computed<LeagueSimple[]>(() => {
+  const map = new Map<number, string>()
+  for (const league of state.leagues) {
+    if (league.leagueId != null) map.set(league.leagueId, league.league)
+  }
+  for (const p of allPredictions.value) {
+    if (p.leagueId != null && p.league) map.set(p.leagueId, p.league)
+  }
+  return [...map.entries()]
+    .map(([leagueId, league]) => ({ leagueId, league }))
+    .sort((a, b) => a.league.localeCompare(b.league))
+})
+
+export const predictionsByMatch = computed(() => {
+  const map = new Map<string, Prediction>()
+  for (const p of allPredictions.value) map.set(p.matchId, p)
+  return map
+})

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-golemetry-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        env:
+          GITEA_TOKEN: ${{ github.token }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -eu
+          DEST="/tmp/build/$GITHUB_RUN_ID"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          BASE="${SERVER:-http://localhost:3000}"
+          git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/pedro/golemetry-web.git" "$DEST/repo"
+          git -C "$DEST/repo" fetch origin "$GITHUB_SHA"
+          git -C "$DEST/repo" checkout --force "$GITHUB_SHA"
+
+      - name: Install
+        run: |
+          set -eu
+          cd "/tmp/build/$GITHUB_RUN_ID/repo"
+          npm ci --no-audit --no-fund
+
+      - name: Verify
+        run: |
+          set -eu
+          cd "/tmp/build/$GITHUB_RUN_ID/repo"
+          npm run typecheck
+          npm test
+
+      - name: Build
+        env:
+          VITE_API_BASE: https://golemetry.nexumbra.eu
+          VITE_API_KEY: ${{ secrets.GOLEMETRY_API_KEY }}
+          VITE_ADS_ENABLED: "false"
+          VITE_ADSENSE_CLIENT: ca-pub-0000000000000000
+          VITE_ADSENSE_SLOT: "0000000000"
+        run: |
+          set -eu
+          cd "/tmp/build/$GITHUB_RUN_ID/repo"
+          npm run build
+
+      - name: Deploy
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          cd "/tmp/build/$GITHUB_RUN_ID/repo"
+          sudo bash scripts/deploy.sh
+
+      - name: Cleanup
+        if: always()
+        run: rm -rf "/tmp/build/$GITHUB_RUN_ID"

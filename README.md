@@ -1,0 +1,118 @@
+# Golemetry Web
+
+The web client for **Golemetry** — the same AI football predictions, daily Top 5, AI bets and
+bankroll tools as the Android app, in a responsive single-page app that works on phones, tablets
+and desktops.
+
+## Features
+
+- **Today hub** — yesterday / last-7-days / Top 5 accuracy with a per-day bar chart, today's
+  ranked Top 5, favourite-league form and a track record.
+- **Matches** — date strip with calendar jump, search, league filter, status chips
+  (all / my leagues / with prediction / finished) and collapsible league sections.
+- **Match detail** — 1X2, over/under, BTTS and corners probabilities, bookmaker/model odds,
+  AI-recommended bets with risk labels, expected goals, analysis and news impact.
+- **Top 5** — today's five picks plus a collapsible history with green/red result dots and the
+  canonical record.
+- **AI Bets** — singles and 2/3/4-fold accumulators, risk/market/sort filters, a custom
+  accumulator builder (2–10 legs, combined odds, AI probability and edge) and an assistant that
+  answers "safest for odds of 2", "best value" or "3-leg combo".
+- **Bets** — balance, profit, money in play, win rate and ROI; registered singles/accumulators
+  settle automatically from results (or manually), plus a flat-stake simulator for the daily
+  Top 5, AI accumulators or a custom strategy.
+- **Settings** — six languages (EN/PT/ES/FR/DE/NL), light/dark/system theme, favourite leagues,
+  API configuration, ad consent and local-data reset.
+- **Responsive** — bottom navigation on phones, sidebar on desktop, safe-area aware, installable
+  as a PWA.
+
+Bets, bookmarks and preferences live in the browser (`localStorage`); no account is required.
+
+## Stack
+
+Vue 3 · TypeScript · Vite · Tailwind CSS 4 · vue-router · vue-i18n · lucide icons · Vitest.
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env.local
+# put the shared Golemetry API key in VITE_API_KEY
+npm run dev
+```
+
+Without `VITE_API_KEY`, the app shows a one-time "Connect to Golemetry" screen and stores the key
+in the browser.
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on `:5173` |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run typecheck` | `vue-tsc --noEmit` |
+| `npm test` | Vitest unit tests (prediction/accuracy/bankroll logic) |
+
+## API
+
+The client uses the same endpoints as the Android app:
+
+- `GET /predictions?date=…&includeLowConfidence=true`
+- `GET /predictions/top?date=…&limit=5`
+- `GET /leagues?date=…`
+- `GET /metadata?ids=…` (fallback; logos use the API-Sports CDN)
+
+`VITE_API_BASE` defaults to `https://golemetry.nexumbra.eu`.
+
+## Advertising
+
+**AdMob is mobile-only** — it cannot render on the web. The web build therefore supports Google
+AdSense / Ad Manager, while the AdMob unit IDs stay in `src/config/ads.ts` as placeholders so both
+clients can later share one ad account.
+
+- `VITE_ADS_ENABLED=false` keeps every ad request off.
+- `VITE_ADSENSE_CLIENT` / `VITE_ADSENSE_SLOT` are placeholders
+  (`ca-pub-0000000000000000` / `0000000000`) until the real units exist.
+- In development a labelled placeholder shows where the ad will go; in production nothing renders
+  while ads are disabled.
+- A small consent banner stores the choice in the browser before any ad script is loaded.
+
+Replace the placeholder IDs in `src/config/ads.ts` (and the env vars) when the new AdMob/AdSense
+account is ready.
+
+## Deployment (Gitea Actions)
+
+`.gitea/workflows/ci.yml` runs on every push/PR:
+
+1. clone the pushed SHA,
+2. `npm ci`,
+3. typecheck + unit tests,
+4. production build with `VITE_API_KEY` from the `GOLEMETRY_API_KEY` repository secret,
+5. on `main`, `scripts/deploy.sh` publishes `dist/` to the Gitea host:
+   - live site: `/var/www/golemetry-web`, served by nginx on **port 8096**,
+   - versioned build archive: `/var/www/golemetry-web-builds/golemetry-web-<sha>.tar.gz`
+     (last five kept).
+
+The public URL can later be fronted by CloudFront or the iter tunnel; the deploy target is
+deliberately host-local so no DNS/certificate changes are needed for the first release.
+
+## Project structure
+
+```
+src/
+  api/        typed client + wire types
+  components/ app shell, cards, charts, ads, modals
+  config/     advertising configuration
+  lib/        prediction/accuracy/AI/bankroll maths + formatting
+  views/      Home, Matches, Match, Top 5, AI, Bets, Settings, Setup
+  i18n.ts     six locales
+  router.ts   routes
+  store.ts    reactive data/settings/bets store (localStorage)
+```
+
+## Parity with the Android app
+
+The web client uses the same API and the same rules: the 50% public-confidence floor, "No
+prediction" rows excluded from accuracy, the canonical TopPredictions history, and AI risk scores.
+The Android-only pieces (Play billing "Remove ads", rewarded ads, AdMob native cards) are replaced
+by the web ad slot and a free local configuration; the data model and betting logic are shared.
