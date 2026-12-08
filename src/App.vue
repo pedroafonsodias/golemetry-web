@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
 import AppShell from '@/components/AppShell.vue'
+import AutoAds from '@/components/AutoAds.vue'
 import ConsentBanner from '@/components/ConsentBanner.vue'
 </script>
 
@@ -8,5 +9,6 @@ import ConsentBanner from '@/components/ConsentBanner.vue'
   <AppShell>
     <RouterView />
   </AppShell>
+  <AutoAds />
   <ConsentBanner />
 </template>

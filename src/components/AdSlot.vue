@@ -21,6 +21,8 @@ function ensureScript() {
 }
 
 async function render() {
+  // Auto ads place themselves; manual <ins> units would duplicate them.
+  if (ADS.autoAds) return
   if (!ADS.enabled || settings.adsRemoved || settings.adsConsent !== 'accepted') return
   if (!host.value) return
   ensureScript()
@@ -49,9 +51,9 @@ watch(() => settings.adsRemoved, render, { flush: 'post' })
 
 <template>
   <div v-if="!settings.adsRemoved">
-    <div v-if="ADS.enabled && settings.adsConsent === 'accepted'" ref="host" class="my-3" />
+    <div v-if="!ADS.autoAds && ADS.enabled && settings.adsConsent === 'accepted'" ref="host" class="my-3" />
     <div
-      v-else-if="ADS.showPlaceholder"
+      v-else-if="ADS.showPlaceholder && !(ADS.autoAds && ADS.enabled && settings.adsConsent === 'accepted')"
       class="my-3 flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-4 text-center dark:border-slate-700 dark:bg-slate-900/40"
     >
       <span class="text-[10px] font-semibold uppercase tracking-wider muted">

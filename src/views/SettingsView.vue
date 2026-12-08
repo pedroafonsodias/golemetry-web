@@ -144,6 +144,9 @@ async function newIdentity() {
           Consent: {{ settings.adsConsent ?? 'unset' }}
         </span>
         <span class="pill bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          Auto ads: {{ ADS.autoAds ? 'on' : 'off' }}
+        </span>
+        <span class="pill bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
           AdMob: {{ ADS.admob.banner }}
         </span>
       </div>

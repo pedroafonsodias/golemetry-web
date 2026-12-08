@@ -12,6 +12,8 @@
 export const ADS = {
   enabled: import.meta.env.VITE_ADS_ENABLED === 'true',
   provider: 'adsense' as const,
+  /** Auto ads: Google places the units; no manual <ins> slots are rendered. */
+  autoAds: true,
   client: import.meta.env.VITE_ADSENSE_CLIENT || 'ca-pub-4469564826374044',
   // One fallback slot until the real ad units exist; each placement can be
   // given its own unit without touching the component.

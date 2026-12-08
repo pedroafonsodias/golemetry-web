@@ -70,23 +70,24 @@ The client uses the same endpoints as the Android app:
 AdSense / Ad Manager, while the AdMob unit IDs stay in `src/config/ads.ts` as placeholders so both
 clients can later be wired to the same account.
 
-### Web (AdSense / Ad Manager)
+### Web (AdSense Auto ads)
 
-- `VITE_ADS_ENABLED=false` keeps every ad request off. The production build currently ships
-  disabled, so no AdSense script, consent banner or empty ad box loads.
-- `VITE_ADSENSE_CLIENT` / `VITE_ADSENSE_SLOT` default to placeholders
-  (`ca-pub-0000000000000000` / `0000000000`).
-- One fallback slot is used by every placement; `VITE_ADSENSE_SLOT_HOME`,
-  `_MATCHES`, `_AI`, `_BETS` can override each placement when real units exist.
-- Slots are on Home, Matches, Match detail, AI and Bets; Top 5 never shows ads.
+- The production build enables **Google Auto ads** with the real publisher
+  `ca-pub-4469564826374044`. The exact AdSense script
+  (`pagead2.googlesyndication.com/.../adsbygoogle.js?client=...`) is injected by
+  `AutoAds.vue` **after the visitor accepts** the consent banner; it is not requested before
+  consent, when ads are disabled, or when ads are removed.
+- Auto ads place themselves; the manual `<ins>` slots are disabled while `ADS.autoAds` is true.
+  Set `autoAds: false` in `src/config/ads.ts` to go back to controlled placements, where
+  `VITE_ADSENSE_SLOT` / `VITE_ADSENSE_SLOT_HOME|MATCHES|AI|BETS` are used.
+- Auto ads can appear on any route, including Top 5 (the Android app only shows manual placements
+  on non-Top-5 lists). If that matters, exclude the Top 5 URL in the AdSense dashboard.
 - A labelled dashed placeholder is visible in development, or in production with
   `VITE_ADS_SHOW_PLACEHOLDER=true`.
-- The consent banner stores the choice before the AdSense script is loaded.
-- **Before enabling ads in the EEA**, replace the simple banner with a Google-certified CMP
-  (Funding Choices / Ad Manager) — AdSense requires it for personalised ads.
-- Gitea Actions reads `GOLEMETRY_ADS_ENABLED`, `GOLEMETRY_ADSENSE_CLIENT` and
-  `GOLEMETRY_ADSENSE_SLOT` from repository secrets. Missing/empty secrets leave ads disabled,
-  so the build is safe until the units exist.
+- `ads.txt` and `app-ads.txt` contain the publisher line and are served with a short cache.
+- **Before personalised ads in the EEA**, replace the simple banner with a Google-certified CMP
+  (Funding Choices / Ad Manager); Auto ads are subject to the same consent rules.
+- `VITE_ADS_ENABLED=false` disables everything; the CI currently sets it to `true`.
 
 ### Android (AdMob)
 
