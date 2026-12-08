@@ -12,15 +12,22 @@ let timer: number | undefined
 let statusTimer: number | undefined
 
 const consentAccepted = computed(() => settings.adsConsent === 'accepted')
-const consentRequired = computed(() => ADS.enabled && !consentAccepted.value)
-const adAvailable = computed(() => ADS.enabled && consentAccepted.value)
+const consentRequired = computed(
+  () => ADS.enabled && !settings.adsRemoved && !consentAccepted.value,
+)
+const adAvailable = computed(
+  () => ADS.enabled && !settings.adsRemoved && consentAccepted.value,
+)
 const rewardedConfigured = computed(() => {
   const slot = ADS.slots.rewarded
   return !!slot && slot !== '0000000000'
 })
+// Builds without ads, or a device that removed ads, wait only a second: there
+// is no ad to show, so the gate falls back to a simple timed unlock.
+const noAdMode = computed(() => !ADS.enabled || settings.adsRemoved)
 const canContinue = computed(() => {
   if (consentRequired.value) return false
-  if (ADS.enabled && !adAvailable.value) return false
+  if (!noAdMode.value && !adAvailable.value) return false
   return remaining.value <= 0
 })
 
@@ -51,7 +58,7 @@ function startTimer() {
   }
   // AdSense has no rewarded format: show an ad unit and a short timer. A true
   // rewarded unit can replace this when an Ad Manager/rewarded network exists.
-  remaining.value = ADS.enabled ? 5 : 1
+  remaining.value = noAdMode.value ? 1 : 5
   unfilled.value = false
   statusTimer = window.setTimeout(checkAdStatus, 5000)
   timer = window.setInterval(() => {

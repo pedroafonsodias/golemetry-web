@@ -52,3 +52,14 @@ export function unlockToday() {
   }
   unlockState.rewardOpen = false
 }
+
+/** Clear the daily unlock together with the rest of the local data. */
+export function resetUnlock() {
+  unlockState.date = ''
+  unlockState.rewardOpen = false
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    // Private mode: nothing was persisted.
+  }
+}

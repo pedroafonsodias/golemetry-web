@@ -11,6 +11,7 @@ import { isoDate, addDays, todayIso } from '@/lib/format'
 import type { PlacedBet } from '@/lib/bankroll'
 import { isSupportedLocale, setLocale, type AppLocale } from '@/i18n'
 import { ensureSession, resetIdentity } from '@/api/auth'
+import { resetUnlock } from '@/lib/unlock'
 
 const SETTINGS_KEY = 'golemetry.settings.v1'
 const BETS_KEY = 'golemetry.bets.v1'
@@ -190,6 +191,7 @@ export function resetLocalData() {
   localStorage.removeItem(SETTINGS_KEY)
   localStorage.removeItem(BETS_KEY)
   localStorage.removeItem(BOOKMARKS_KEY)
+  resetUnlock()
   Object.assign(settings, defaultSettings())
   state.bets = []
   state.bookmarks = []

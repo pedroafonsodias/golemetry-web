@@ -32,6 +32,9 @@ export const authState = reactive({
 
 let session: AuthSession | null = loadSession()
 let inflight: Promise<AuthSession | null> | null = null
+// If the identity service is down, do not make every API call wait for the
+// 15s timeout: retry at most once a minute. The API key path keeps working.
+let retryAt = 0
 
 function loadSession(): AuthSession | null {
   try {
@@ -127,16 +130,24 @@ async function readSession(response: Response): Promise<AuthSession | null> {
 }
 
 async function createAnonymous(): Promise<AuthSession | null> {
+  if (Date.now() < retryAt) return null
   try {
     const response = await postAuth('/auth/anonymous', {
       deviceId: deviceId(),
       platform: 'web',
     })
     const next = await readSession(response)
-    if (!next) authState.error = 'anonymous login unavailable'
+    if (!next) {
+      authState.error = 'anonymous login unavailable'
+      retryAt = Date.now() + 60_000
+    } else {
+      authState.error = ''
+      retryAt = 0
+    }
     return next
   } catch {
     authState.error = 'anonymous login unavailable'
+    retryAt = Date.now() + 60_000
     return null
   }
 }
