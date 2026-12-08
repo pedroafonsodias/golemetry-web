@@ -229,6 +229,7 @@ const en = {
     api: 'API',
     apiBase: 'API base URL',
     apiKey: 'API key',
+    apiProxied: 'The browser calls this site\'s /api proxy. The upstream API key stays on the server and is never shipped to the browser.',
     ads: 'Advertising',
     adsEnabled: 'Ads enabled',
     adsNote: 'Web ads use AdSense/Ad Manager. AdMob is mobile-only; the app IDs live in the Android project.',
@@ -360,7 +361,7 @@ const pt = {
   },
   settings: {
     title: 'Definições', language: 'Idioma', theme: 'Tema', favorites: 'Ligas favoritas', api: 'API',
-    apiBase: 'URL base da API', apiKey: 'Chave da API', ads: 'Publicidade', adsEnabled: 'Anúncios ativos',
+    apiBase: 'URL base da API', apiKey: 'Chave da API', apiProxied: 'O browser chama o proxy /api deste site. A chave da API fica no servidor e nunca é enviada para o browser.', ads: 'Publicidade', adsEnabled: 'Anúncios ativos',
     adsNote: 'Na web usamos AdSense/Ad Manager. O AdMob é só para mobile; os IDs da app ficam no projeto Android.',
     removeAds: 'Remover anúncios', about: 'Sobre',
     aboutText: 'Cliente web Golemetry — as mesmas previsões, Top 5 e apostas IA da app Android.',
@@ -469,7 +470,7 @@ const es = {
   },
   settings: {
     ...en.settings, title: 'Ajustes', language: 'Idioma', theme: 'Tema', favorites: 'Ligas favoritas',
-    api: 'API', apiBase: 'URL base de la API', apiKey: 'Clave de la API', ads: 'Publicidad',
+    api: 'API', apiBase: 'URL base de la API', apiKey: 'Clave de la API', apiProxied: 'El navegador llama al proxy /api de este sitio. La clave de la API se queda en el servidor y nunca se envía al navegador.', ads: 'Publicidad',
     adsEnabled: 'Anuncios activos',
     adsNote: 'En la web usamos AdSense/Ad Manager. AdMob es solo para móvil; los IDs de la app están en el proyecto Android.',
     removeAds: 'Quitar anuncios', about: 'Acerca de',
@@ -578,7 +579,7 @@ const fr = {
   },
   settings: {
     ...en.settings, title: 'Réglages', language: 'Langue', theme: 'Thème', favorites: 'Ligues favorites',
-    api: 'API', apiBase: 'URL de base de l’API', apiKey: 'Clé API', ads: 'Publicité',
+    api: 'API', apiBase: 'URL de base de l’API', apiKey: 'Clé API', apiProxied: 'Le navigateur appelle le proxy /api de ce site. La clé de l’API reste sur le serveur et n’est jamais envoyée au navigateur.', ads: 'Publicité',
     adsEnabled: 'Annonces activées',
     adsNote: 'Sur le web, nous utilisons AdSense/Ad Manager. AdMob est réservé au mobile ; les IDs de l’app sont dans le projet Android.',
     removeAds: 'Supprimer les annonces', about: 'À propos',
@@ -688,7 +689,7 @@ const de = {
   },
   settings: {
     ...en.settings, title: 'Einstellungen', language: 'Sprache', theme: 'Design', favorites: 'Lieblingsligen',
-    api: 'API', apiBase: 'API-Basis-URL', apiKey: 'API-Schlüssel', ads: 'Werbung',
+    api: 'API', apiBase: 'API-Basis-URL', apiKey: 'API-Schlüssel', apiProxied: 'Der Browser ruft den /api-Proxy dieser Seite auf. Der API-Schlüssel bleibt auf dem Server und wird nie an den Browser gesendet.', ads: 'Werbung',
     adsEnabled: 'Anzeigen aktiv',
     adsNote: 'Im Web nutzen wir AdSense/Ad Manager. AdMob ist nur für Mobilgeräte; die App-IDs liegen im Android-Projekt.',
     removeAds: 'Werbung entfernen', about: 'Über',
@@ -798,7 +799,7 @@ const nl = {
   },
   settings: {
     ...en.settings, title: 'Instellingen', language: 'Taal', theme: 'Thema', favorites: 'Favoriete competities',
-    api: 'API', apiBase: 'API-basis-URL', apiKey: 'API-sleutel', ads: 'Advertenties',
+    api: 'API', apiBase: 'API-basis-URL', apiKey: 'API-sleutel', apiProxied: 'De browser gebruikt de /api-proxy van deze site. De API-sleutel blijft op de server en wordt nooit naar de browser gestuurd.', ads: 'Advertenties',
     adsEnabled: 'Advertenties aan',
     adsNote: 'Op het web gebruiken we AdSense/Ad Manager. AdMob is alleen mobiel; de app-ID’s staan in het Android-project.',
     removeAds: 'Advertenties verwijderen', about: 'Over',

@@ -42,8 +42,7 @@ jobs:
 
       - name: Build
         env:
-          VITE_API_BASE: https://golemetry.nexumbra.eu
-          VITE_API_KEY: ${{ secrets.GOLEMETRY_API_KEY }}
+          VITE_API_BASE: /api
           VITE_ADS_ENABLED: "false"
           VITE_ADSENSE_CLIENT: ca-pub-0000000000000000
           VITE_ADSENSE_SLOT: "0000000000"
@@ -54,10 +53,13 @@ jobs:
 
       - name: Deploy
         if: github.ref == 'refs/heads/main'
+        env:
+          AWS_PROFILE: default
+          AWS_REGION: us-east-1
         run: |
           set -eu
           cd "/tmp/build/$GITHUB_RUN_ID/repo"
-          sudo bash scripts/deploy.sh
+          bash scripts/deploy-cdn.sh
 
       - name: Cleanup
         if: always()

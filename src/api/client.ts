@@ -5,7 +5,6 @@ import type {
 } from './types'
 
 export type ApiErrorKind =
-  | 'missingKey'
   | 'unauthorized'
   | 'rateLimited'
   | 'server'
@@ -26,17 +25,15 @@ export class ApiError extends Error {
 
 interface ApiConfig {
   base: string
-  key: string
 }
 
+// Same-origin by default: the site's /api proxy injects the upstream key.
 let config: ApiConfig = {
-  base: (import.meta.env.VITE_API_BASE || 'https://golemetry.nexumbra.eu').replace(/\/+$/, ''),
-  key: import.meta.env.VITE_API_KEY || '',
+  base: (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, ''),
 }
 
 export function configureApi(next: Partial<ApiConfig>) {
   if (next.base !== undefined) config.base = next.base.replace(/\/+$/, '')
-  if (next.key !== undefined) config.key = next.key
 }
 
 export function apiConfig(): Readonly<ApiConfig> {
@@ -50,11 +47,7 @@ async function request<T>(
   params: Record<string, string | number | boolean | undefined | null> = {},
   options: { retries?: number; timeout?: number } = {},
 ): Promise<T> {
-  if (!config.key) {
-    throw new ApiError('missingKey', 'No API key configured')
-  }
-
-  const url = new URL(`${config.base}${path}`)
+  const url = new URL(`${config.base}${path}`, window.location.origin)
   for (const [name, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
       url.searchParams.set(name, String(value))
@@ -71,7 +64,6 @@ async function request<T>(
     try {
       const response = await fetch(url.toString(), {
         headers: {
-          'x-api-key': config.key,
           accept: 'application/json',
         },
         signal: controller.signal,

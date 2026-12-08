@@ -7,17 +7,12 @@ import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
 import {
   leagueOptions,
   resetLocalData,
-  setApiConfig,
   setLanguage,
   setTheme,
   settings,
   state,
   toggleFavorite,
 } from '@/store'
-
-const apiBase = ref(settings.apiBase)
-const apiKey = ref(settings.apiKey)
-const saved = ref(false)
 
 const languageNames: Record<AppLocale, string> = {
   en: 'English',
@@ -33,12 +28,6 @@ const themeOptions = [
   { value: 'dark', label: 'common.dark' },
   { value: 'system', label: 'common.system' },
 ]
-
-function saveApi() {
-  setApiConfig(apiBase.value, apiKey.value)
-  saved.value = true
-  window.setTimeout(() => (saved.value = false), 1600)
-}
 
 function confirmReset() {
   if (confirm('Reset local data?')) resetLocalData()
@@ -117,22 +106,10 @@ function confirmReset() {
       </div>
     </section>
 
-    <section class="card space-y-3 p-4">
+    <section class="card space-y-2 p-4">
       <h2 class="text-sm font-bold">{{ $t('settings.api') }}</h2>
-      <label class="block text-xs font-semibold">
-        {{ $t('settings.apiBase') }}
-        <input v-model="apiBase" class="input mt-1" type="url" autocomplete="off" />
-      </label>
-      <label class="block text-xs font-semibold">
-        {{ $t('settings.apiKey') }}
-        <input v-model="apiKey" class="input mt-1" type="password" autocomplete="off" />
-      </label>
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn btn-primary" @click="saveApi">{{ $t('common.save') }}</button>
-        <span v-if="saved" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-          <Check :size="14" /> {{ $t('settings.saved') }}
-        </span>
-      </div>
+      <p class="text-[11px] leading-relaxed muted">{{ $t('settings.apiProxied') }}</p>
+      <code class="block rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] dark:bg-slate-800">{{ settings.apiBase }}</code>
     </section>
 
     <section class="card space-y-2 p-4">

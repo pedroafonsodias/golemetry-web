@@ -87,15 +87,29 @@ account is ready.
 1. clone the pushed SHA,
 2. `npm ci`,
 3. typecheck + unit tests,
-4. production build with `VITE_API_KEY` from the `GOLEMETRY_API_KEY` repository secret,
-5. on `main`, `scripts/deploy.sh` publishes `dist/` to the Gitea host:
-   - live site: `/var/www/golemetry-web`, served by nginx on **port 8096**,
-   - versioned build archive: `/var/www/golemetry-web-builds/golemetry-web-<sha>.tar.gz`
-     (last five kept).
+4. keyless production build (`VITE_API_BASE=/api`),
+5. on `main`, `scripts/deploy-cdn.sh` syncs `dist/` to the private S3 bucket behind
+   CloudFront and invalidates the distribution.
 
-**Live now:** <http://192.168.1.250:8096> (Gitea host, LAN). The public URL can later be fronted
-by CloudFront or the iter tunnel; the deploy target is deliberately host-local so no
-DNS/certificate changes are needed for the first release.
+**Live:** <https://golemetry-web.nexumbra.eu>
+
+### API key handling
+
+The browser only calls `https://golemetry-web.nexumbra.eu/api/...`. CloudFront:
+
+- rewrites `/api/x` to `/x` with a viewer-request function,
+- forwards the request to `golemetry.nexumbra.eu` with an **origin header**
+  `x-api-key` (the key lives in the distribution config, never in the bundle),
+- does not forward any viewer `x-api-key` header (query-only origin request policy),
+- caches nothing on `/api/*`.
+
+The static build contains no API key and no upstream API hostname. For local
+development, the Vite dev proxy injects `GOLEMETRY_API_KEY` in Node, so the
+browser still never sees it.
+
+The optional LAN preview uses `scripts/deploy.sh` + a small Node BFF on the
+Gitea host (`/api` → `127.0.0.1:8097`), with the key in a root-only
+`/etc/golemetry-web/api.env`.
 
 - GitHub: <https://github.com/pedroafonsodias/golemetry-web>
 - Gitea: <http://192.168.1.250:3000/pedro/golemetry-web>

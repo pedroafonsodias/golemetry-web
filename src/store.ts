@@ -22,7 +22,6 @@ export interface Settings {
   lang: AppLocale
   theme: ThemeMode
   apiBase: string
-  apiKey: string
   favorites: number[]
   startingBankroll: number
   unitStake: number
@@ -33,8 +32,7 @@ export interface Settings {
 const defaultSettings = (): Settings => ({
   lang: 'en',
   theme: 'system',
-  apiBase: import.meta.env.VITE_API_BASE || 'https://golemetry.nexumbra.eu',
-  apiKey: import.meta.env.VITE_API_KEY || '',
+  apiBase: import.meta.env.VITE_API_BASE || '/api',
   favorites: [],
   startingBankroll: 100,
   unitStake: 10,
@@ -120,13 +118,12 @@ export function setTheme(theme: ThemeMode) {
   persistSettings()
 }
 
-export function setApiConfig(base: string, key: string) {
-  const changed = settings.apiBase !== base || settings.apiKey !== key
-  settings.apiBase = base.trim()
-  settings.apiKey = key.trim()
+export function setApiConfig(base: string) {
+  const changed = settings.apiBase !== base.trim()
+  settings.apiBase = base.trim() || '/api'
   persistSettings()
-  configureApi({ base: settings.apiBase, key: settings.apiKey })
-  if (changed && settings.apiKey) void loadCore(true)
+  configureApi({ base: settings.apiBase })
+  if (changed) void loadCore(true)
 }
 
 export function setStartingBankroll(value: number) {
@@ -197,15 +194,13 @@ export function resetLocalData() {
   state.bookmarks = []
   setLocale(settings.lang)
   applyTheme()
-  configureApi({ base: settings.apiBase, key: settings.apiKey })
-  if (settings.apiKey) void loadCore(true)
+  configureApi({ base: settings.apiBase })
+  void loadCore(true)
 }
 
 function mapError(error: unknown): { key: string; detail: string } {
   if (error instanceof ApiError) {
     switch (error.kind) {
-      case 'missingKey':
-        return { key: 'errors.missingKey', detail: error.message }
       case 'unauthorized':
         return { key: 'errors.unauthorized', detail: error.message }
       case 'rateLimited':
@@ -265,10 +260,6 @@ function lastSevenDays(): string[] {
 }
 
 export async function loadCore(force = false) {
-  if (!settings.apiKey) {
-    state.errorKey = 'errors.missingKey'
-    return
-  }
   state.loading = true
   state.errorKey = ''
   state.errorDetail = ''
@@ -313,7 +304,6 @@ export async function loadCore(force = false) {
 }
 
 export async function loadDate(date: string) {
-  if (!settings.apiKey) return []
   try {
     return await loadPredictions(date)
   } catch (error) {
@@ -338,7 +328,7 @@ export async function ensureTopHistory() {
 export function initApp() {
   setLocale(settings.lang)
   applyTheme()
-  configureApi({ base: settings.apiBase, key: settings.apiKey })
+  configureApi({ base: settings.apiBase })
   if (typeof window !== 'undefined') {
     window
       .matchMedia?.('(prefers-color-scheme: dark)')
@@ -346,8 +336,7 @@ export function initApp() {
         if (settings.theme === 'system') applyTheme()
       })
   }
-  if (settings.apiKey) void loadCore()
-  else state.ready = true
+  void loadCore()
 }
 
 export const allPredictions = computed(() => {
