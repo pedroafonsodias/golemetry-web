@@ -10,6 +10,7 @@ import type { LeagueSimple, Prediction } from '@/api/types'
 import { isoDate, addDays, todayIso } from '@/lib/format'
 import type { PlacedBet } from '@/lib/bankroll'
 import { isSupportedLocale, setLocale, type AppLocale } from '@/i18n'
+import { ensureSession, resetIdentity } from '@/api/auth'
 
 const SETTINGS_KEY = 'golemetry.settings.v1'
 const BETS_KEY = 'golemetry.bets.v1'
@@ -195,6 +196,7 @@ export function resetLocalData() {
   setLocale(settings.lang)
   applyTheme()
   configureApi({ base: settings.apiBase })
+  void resetIdentity().catch(() => null)
   void loadCore(true)
 }
 
@@ -336,6 +338,9 @@ export function initApp() {
         if (settings.theme === 'system') applyTheme()
       })
   }
+  // Invisible anonymous identity: the first load works with the API key even
+  // while this resolves; later requests carry the bearer token.
+  void ensureSession().catch(() => null)
   void loadCore()
 }
 

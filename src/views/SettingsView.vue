@@ -3,9 +3,11 @@ import { ref } from 'vue'
 import { Check, ExternalLink, RotateCcw } from '@lucide/vue'
 import Segmented from '@/components/Segmented.vue'
 import { ADS } from '@/config/ads'
+import { authState, resetIdentity } from '@/api/auth'
 import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
 import {
   leagueOptions,
+  loadCore,
   resetLocalData,
   setLanguage,
   setTheme,
@@ -31,6 +33,11 @@ const themeOptions = [
 
 function confirmReset() {
   if (confirm('Reset local data?')) resetLocalData()
+}
+
+async function newIdentity() {
+  await resetIdentity().catch(() => null)
+  await loadCore(true)
 }
 </script>
 
@@ -110,6 +117,20 @@ function confirmReset() {
       <h2 class="text-sm font-bold">{{ $t('settings.api') }}</h2>
       <p class="text-[11px] leading-relaxed muted">{{ $t('settings.apiProxied') }}</p>
       <code class="block rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] dark:bg-slate-800">{{ settings.apiBase }}</code>
+    </section>
+
+    <section class="card space-y-2 p-4">
+      <h2 class="text-sm font-bold">{{ $t('settings.session') }}</h2>
+      <p class="text-[11px] leading-relaxed muted">{{ $t('settings.sessionNote') }}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <code class="rounded-lg bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-800">{{ authState.userId || '—' }}</code>
+        <button type="button" class="btn btn-ghost !px-2.5 !py-1.5 text-[11px]" @click="newIdentity">
+          {{ $t('settings.newIdentity') }}
+        </button>
+      </div>
+      <p v-if="authState.error" class="text-[11px] text-amber-600 dark:text-amber-400">
+        {{ $t('settings.sessionUnavailable') }}
+      </p>
     </section>
 
     <section class="card space-y-2 p-4">

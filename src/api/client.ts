@@ -3,6 +3,7 @@ import type {
   MetadataResponse,
   PredictionsResponse,
 } from './types'
+import { getAccessToken, refreshSession } from './auth'
 
 export type ApiErrorKind =
   | 'unauthorized'
@@ -57,18 +58,30 @@ async function request<T>(
   const retries = options.retries ?? 2
   const timeout = options.timeout ?? 25_000
   let lastError: ApiError = new ApiError('unknown', 'Request failed')
+  let authRetried = false
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeout)
     try {
+      const token = await getAccessToken().catch(() => null)
+      const headers: Record<string, string> = { accept: 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
+
       const response = await fetch(url.toString(), {
-        headers: {
-          accept: 'application/json',
-        },
+        headers,
         signal: controller.signal,
       })
       clearTimeout(timer)
+
+      if (response.status === 401 && token && !authRetried) {
+        authRetried = true
+        const refreshed = await refreshSession()
+        if (refreshed) {
+          attempt--
+          continue
+        }
+      }
 
       if (!response.ok) {
         const kind: ApiErrorKind =

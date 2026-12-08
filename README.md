@@ -111,6 +111,33 @@ The optional LAN preview uses `scripts/deploy.sh` + a small Node BFF on the
 Gitea host (`/api` → `127.0.0.1:8097`), with the key in a root-only
 `/etc/golemetry-web/api.env`.
 
+### Anonymous identity (phase 1)
+
+The web client creates an invisible anonymous identity — no sign-up, no cookie
+banner for identity:
+
+1. the browser generates a random `deviceId` once (`localStorage`);
+2. `POST /api/auth/anonymous {deviceId, platform:"web"}` returns a stable
+   `userId`, a 1-hour HS256 access token and a 180-day refresh token;
+3. requests carry `Authorization: Bearer <accessToken>`;
+4. `POST /api/auth/refresh` rotates the refresh token (single use) when the
+   access token expires.
+
+The backend stores only SHA-256 hashes of refresh tokens in
+`GolemetrySessions` (TTL 180 days), users in `GolemetryUsers`, and the signing
+secret in Secrets Manager (`golemetry/auth`). CloudFront forwards
+`Authorization`/`Content-Type` on `/api/*` and allows POST.
+
+**This phase is additive.** The API key still authenticates every endpoint, so
+old app versions and the first load work exactly as before; the token is an
+identity layer for the next phase (per-user quotas, saved bets/bookmarks,
+account linking). The Android app can use the same endpoints with
+`platform:"android"` and store the tokens in `EncryptedSharedPreferences`.
+
+Phase-1 storage is `localStorage` for both tokens; the access token is short
+lived and the refresh token can move to an HttpOnly cookie later without
+changing the API contract.
+
 - GitHub: <https://github.com/pedroafonsodias/golemetry-web>
 - Gitea: <http://192.168.1.250:3000/pedro/golemetry-web>
 

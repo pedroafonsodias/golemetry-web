@@ -87,7 +87,11 @@ Resources:
         Name: golemetry-web-api-query-only
         Comment: Query strings only; headers/cookies are not forwarded
         HeadersConfig:
-          HeaderBehavior: none
+          HeaderBehavior: whitelist
+          Headers:
+            - Authorization
+            - Content-Type
+            - Accept
         CookiesConfig:
           CookieBehavior: none
         QueryStringsConfig:
@@ -167,10 +171,15 @@ Resources:
           - PathPattern: /api/*
             TargetOriginId: api
             ViewerProtocolPolicy: redirect-to-https
+            # CloudFront only accepts the full method set when POST is enabled.
             AllowedMethods:
-              - GET
               - HEAD
+              - DELETE
+              - POST
+              - GET
               - OPTIONS
+              - PUT
+              - PATCH
             CachedMethods:
               - GET
               - HEAD
