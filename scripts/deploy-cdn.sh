@@ -35,14 +35,17 @@ aws s3 sync "$DIST_DIR/" "s3://$BUCKET/" --delete \
   --exclude "icon-512.png" \
   --exclude "ads.txt" \
   --exclude "app-ads.txt" \
+  --exclude "robots.txt" \
+  --exclude "sitemap.xml" \
+  --exclude "favicon.ico" \
   --cache-control "public,max-age=31536000,immutable" \
   --only-show-errors
 
-for file in index.html privacy.html manifest.webmanifest icon.svg icon-192.png icon-512.png ads.txt app-ads.txt; do
+for file in index.html privacy.html manifest.webmanifest icon.svg icon-192.png icon-512.png favicon.ico ads.txt app-ads.txt robots.txt sitemap.xml; do
   [ -f "$DIST_DIR/$file" ] || continue
   case "$file" in
     index.html | privacy.html) cache="public,max-age=300" ;;
-    manifest.webmanifest | ads.txt | app-ads.txt) cache="public,max-age=300" ;;
+    manifest.webmanifest | ads.txt | app-ads.txt | robots.txt | sitemap.xml) cache="public,max-age=300" ;;
     *) cache="public,max-age=86400" ;;
   esac
   aws s3 cp "$DIST_DIR/$file" "s3://$BUCKET/$file" --cache-control "$cache" --only-show-errors
