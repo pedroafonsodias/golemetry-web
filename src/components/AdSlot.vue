@@ -16,11 +16,11 @@ const props = withDefaults(
 const host = ref<HTMLElement>()
 
 function ensureScript() {
-  if (document.querySelector('script[data-golemetry-ads]')) return
+  if (document.getElementById('golemetry-adsense')) return
   const script = document.createElement('script')
+  script.id = 'golemetry-adsense'
   script.async = true
   script.crossOrigin = 'anonymous'
-  script.dataset.golemetryAds = '1'
   script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADS.client)}`
   document.head.appendChild(script)
 }

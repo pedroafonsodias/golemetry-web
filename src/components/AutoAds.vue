@@ -11,13 +11,15 @@ import { settings } from '@/store'
  */
 function load() {
   if (!ADS.enabled || settings.adsRemoved || settings.adsConsent !== 'accepted') return
-  if (document.querySelector('script[data-golemetry-auto-ads]')) return
+  // One AdSense script for both Auto ads and the manual reward unit. The
+  // AdSense head tag rejects custom data-* attributes, so use an id.
+  if (document.getElementById('golemetry-adsense')) return
 
   const script = document.createElement('script')
+  script.id = 'golemetry-adsense'
   script.async = true
   script.crossOrigin = 'anonymous'
   script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADS.client)}`
-  script.dataset.golemetryAutoAds = '1'
   document.head.appendChild(script)
 }
 

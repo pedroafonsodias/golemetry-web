@@ -7,7 +7,9 @@ import { setAdsConsent, settings } from '@/store'
 import { closeReward, unlockState, unlockToday } from '@/lib/unlock'
 
 const remaining = ref(0)
+const unfilled = ref(false)
 let timer: number | undefined
+let statusTimer: number | undefined
 
 const consentAccepted = computed(() => settings.adsConsent === 'accepted')
 const consentRequired = computed(() => ADS.enabled && !consentAccepted.value)
@@ -27,6 +29,18 @@ function stopTimer() {
     window.clearInterval(timer)
     timer = undefined
   }
+  if (statusTimer !== undefined) {
+    window.clearTimeout(statusTimer)
+    statusTimer = undefined
+  }
+}
+
+function checkAdStatus() {
+  const slot = ADS.slots.rewarded
+  const element = document.querySelector(
+    `ins.adsbygoogle[data-ad-slot="${slot}"]`,
+  ) as HTMLElement | null
+  unfilled.value = !element || element.dataset.adStatus === 'unfilled'
 }
 
 function startTimer() {
@@ -38,6 +52,8 @@ function startTimer() {
   // AdSense has no rewarded format: show an ad unit and a short timer. A true
   // rewarded unit can replace this when an Ad Manager/rewarded network exists.
   remaining.value = ADS.enabled ? 5 : 1
+  unfilled.value = false
+  statusTimer = window.setTimeout(checkAdStatus, 5000)
   timer = window.setInterval(() => {
     if (remaining.value > 0) {
       remaining.value -= 1
@@ -104,6 +120,9 @@ function finish() {
         {{ $t('unlock.noAd') }}
       </p>
 
+      <p v-if="unfilled" class="text-[11px] leading-relaxed muted">
+        {{ $t('unlock.noFill') }}
+      </p>
       <p v-if="remaining > 0" class="text-xs font-semibold">
         {{ $t('unlock.continueIn', { seconds: remaining }) }}
       </p>
