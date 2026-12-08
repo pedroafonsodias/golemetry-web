@@ -46,6 +46,7 @@ jobs:
           # Google Auto ads, injected after consent (AutoAds.vue).
           VITE_ADS_ENABLED: "true"
           VITE_ADSENSE_CLIENT: ca-pub-4469564826374044
+          VITE_ADSENSE_SLOT_REWARDED: ${{ secrets.GOLEMETRY_ADSENSE_SLOT_REWARDED }}
         run: |
           set -eu
           cd "/tmp/build/$GITHUB_RUN_ID/repo"

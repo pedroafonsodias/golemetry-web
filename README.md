@@ -99,6 +99,24 @@ clients can later be wired to the same account.
   consent.
 - “Remove ads” is the Play billing purchase (`golemetry_remove_ads`); it is Android-only.
 
+### Today unlock gate
+
+Mirroring the Android app, today's content is locked until the visitor watches
+an ad (once per calendar day):
+
+- Home **Today's Top 5**, Matches when the selected date is **today**, the whole
+  **Top 5** tab and the whole **AI** tab show a "Watch Ad to Unlock" card.
+- The modal shows an ad unit and a 5-second timer, then unlocks for the rest of
+  the day (`localStorage` key `golemetry.unlocked.v1`).
+- If ads are disabled or consent is declined, the card unlocks without an ad —
+  the same fallback as the Android app, so the content stays usable.
+- **AdSense has no rewarded format.** The web gate uses a display unit plus the
+  timer until a true rewarded unit exists. Configure
+  `VITE_ADSENSE_SLOT_REWARDED` (Gitea secret `GOLEMETRY_ADSENSE_SLOT_REWARDED`)
+  with an AdSense display unit, or wire Google Ad Manager / a rewarded network
+  for a real rewarded video.
+- “Remove ads” is Android-only; the web shows a note in the locked card.
+
 ## Deployment (Gitea Actions)
 
 `.gitea/workflows/ci.yml` runs on every push/PR:
