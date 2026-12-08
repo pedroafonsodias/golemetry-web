@@ -199,6 +199,7 @@ async function restoreRemoveAds() {
       </template>
       <template v-else>
         <p class="text-[11px] leading-relaxed muted">{{ $t('settings.removeAdsText') }}</p>
+        <p class="text-[10px] leading-relaxed muted">{{ $t('settings.removeAdsDeviceNote') }}</p>
         <button
           type="button"
           class="btn btn-primary w-full"

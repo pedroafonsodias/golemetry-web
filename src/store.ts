@@ -191,9 +191,12 @@ export function setAdsRemoved(value: boolean) {
 }
 
 /** Apply a server-confirmed entitlement and cache it for offline startup. */
+let entitlementUpdatedAt = 0
+
 export function applyRemoveAds(active: boolean) {
   if (settings.adsRemoved !== active) {
     settings.adsRemoved = active
+    entitlementUpdatedAt = Date.now()
     persistSettings()
   }
   setAdFree(active)
@@ -209,6 +212,15 @@ export async function syncEntitlement(): Promise<boolean> {
   if (!session) return settings.adsRemoved
   try {
     const entitlement = await getEntitlement()
+    // A slow /me that started before a just-confirmed purchase must not clear
+    // the fresh entitlement; the next load will reconcile a refund.
+    if (
+      !entitlement.adsRemoved &&
+      settings.adsRemoved &&
+      Date.now() - entitlementUpdatedAt < 15_000
+    ) {
+      return settings.adsRemoved
+    }
     applyRemoveAds(entitlement.adsRemoved)
     return entitlement.adsRemoved
   } catch {
