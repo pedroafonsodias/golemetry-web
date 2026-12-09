@@ -67,8 +67,9 @@ The client uses the same endpoints as the Android app:
 ## Remove ads (web)
 
 The web sells the same one-time **Remove ads** product as the Android app, at
-**1,19 EUR**. It uses a Stripe Payment Link; the price is configured on the
-Stripe price `price_1UkWb20y8ffU1RYXPwRnZ5tP` (one-time, EUR, tax inclusive).
+**1,19 EUR**. The backend creates a Stripe Checkout Session for the linked
+account; the price is `price_1UkWb20y8ffU1RYXPwRnZ5tP` (one-time, EUR, tax
+inclusive).
 
 Browsing stays anonymous. **Buying requires an account**: the web sends the
 visitor through the shared Nexumbra Cognito Hosted UI (Google or email/password)
@@ -86,8 +87,9 @@ before opening Stripe, so the purchase can be restored on another device.
   with the anonymous `userId` as `client_reference_id` and the account id in
   metadata. The webhook/confirm resolve the owner and reject an account mismatch.
 - Stripe sends `checkout.session.completed` to `POST /api/stripe/webhook`. The
-  Go API verifies `Stripe-Signature`, checks the Payment Link, amount and user,
-  then writes `GolemetryEntitlements` under the account owner.
+  Go API verifies `Stripe-Signature`, checks the session metadata/amount/buyer
+  (or a legacy Payment Link), then writes `GolemetryEntitlements` under the
+  account owner.
 - On the success redirect the web calls `POST /api/billing/confirm`, then polls
   `GET /me` until the webhook lands. The query string alone never unlocks anything.
 - `GET /me` returns the entitlement plus `accountId`, `email` and `linked`; the
