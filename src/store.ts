@@ -197,12 +197,15 @@ export function setAdsRemoved(value: boolean) {
 /** Apply a server-confirmed entitlement and cache it for offline startup. */
 let entitlementUpdatedAt = 0
 
+let accountUpdatedAt = 0
+
 export function applyAccount(accountId: string, email: string, linked: boolean) {
   const nextId = linked ? accountId : ''
   const nextEmail = linked ? email : ''
   if (settings.accountId !== nextId || settings.accountEmail !== nextEmail) {
     settings.accountId = nextId
     settings.accountEmail = nextEmail
+    accountUpdatedAt = Date.now()
     persistSettings()
   }
 }
@@ -226,11 +229,18 @@ export async function syncEntitlement(): Promise<boolean> {
   if (!session) return settings.adsRemoved
   try {
     const entitlement = await getEntitlement()
-    applyAccount(
-      entitlement.accountId ?? '',
-      entitlement.email ?? '',
-      !!entitlement.linked,
-    )
+    // Do not let a slow /me from before the login callback erase a fresh link.
+    if (
+      entitlement.linked ||
+      !settings.accountId ||
+      Date.now() - accountUpdatedAt >= 15_000
+    ) {
+      applyAccount(
+        entitlement.accountId ?? '',
+        entitlement.email ?? '',
+        !!entitlement.linked,
+      )
+    }
     // A slow /me that started before a just-confirmed purchase must not clear
     // the fresh entitlement; the next load will reconcile a refund.
     if (
