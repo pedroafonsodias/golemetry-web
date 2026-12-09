@@ -2,20 +2,16 @@
 import { computed, ref } from 'vue'
 import { Check, ExternalLink, RotateCcw } from '@lucide/vue'
 import Segmented from '@/components/Segmented.vue'
-import { ADS } from '@/config/ads'
 import { BILLING } from '@/config/billing'
-import { authState, resetIdentity } from '@/api/auth'
 import { beginCognitoLogin } from '@/lib/cognito'
 import { startRemoveAdsPurchase } from '@/lib/purchase'
 import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
 import {
   leagueOptions,
-  loadCore,
   resetLocalData,
   setLanguage,
   setTheme,
   settings,
-  state,
   syncEntitlement,
   toggleFavorite,
 } from '@/store'
@@ -37,11 +33,6 @@ const themeOptions = [
 
 function confirmReset() {
   if (confirm('Reset local data?')) resetLocalData()
-}
-
-async function newIdentity() {
-  await resetIdentity().catch(() => null)
-  await loadCore(true)
 }
 
 const buying = ref(false)
@@ -155,39 +146,6 @@ async function restoreRemoveAds() {
       </div>
     </section>
 
-    <section class="card space-y-2 p-4">
-      <h2 class="text-sm font-bold">{{ $t('settings.session') }}</h2>
-      <p class="text-[11px] leading-relaxed muted">{{ $t('settings.sessionNote') }}</p>
-      <div class="flex flex-wrap items-center gap-2">
-        <code class="rounded-lg bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-800">{{ authState.userId || '—' }}</code>
-        <button type="button" class="btn btn-ghost !px-2.5 !py-1.5 text-[11px]" @click="newIdentity">
-          {{ $t('settings.newIdentity') }}
-        </button>
-      </div>
-      <p v-if="authState.error" class="text-[11px] text-amber-600 dark:text-amber-400">
-        {{ $t('settings.sessionUnavailable') }}
-      </p>
-    </section>
-
-    <section class="card space-y-2 p-4">
-      <h2 class="text-sm font-bold">{{ $t('settings.ads') }}</h2>
-      <p class="text-[11px] leading-relaxed muted">{{ $t('settings.adsNote') }}</p>
-      <div class="flex flex-wrap items-center gap-2 text-[11px]">
-        <span class="pill bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          AdSense: {{ ADS.enabled ? 'on' : 'off' }}
-        </span>
-        <span class="pill bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          Consent: {{ settings.adsConsent ?? 'unset' }}
-        </span>
-        <span class="pill bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          Auto ads: {{ ADS.autoAds ? 'on' : 'off' }}
-        </span>
-        <span class="pill max-w-full break-all whitespace-normal bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          AdMob: {{ ADS.admob.banner }}
-        </span>
-      </div>
-    </section>
-
     <section v-if="BILLING.enabled" class="card space-y-2 p-4">
       <h2 class="text-sm font-bold">{{ $t('settings.removeAdsTitle') }}</h2>
       <div v-if="accountLabel" class="space-y-0.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] dark:bg-slate-800/60">
@@ -251,22 +209,6 @@ async function restoreRemoveAds() {
           rel="noreferrer"
         >
           {{ $t('ads.privacy') }} <ExternalLink :size="12" />
-        </a>
-        <a
-          class="inline-flex items-center gap-1 text-primary"
-          href="https://github.com/pedroafonsodias/golemetry-web"
-          target="_blank"
-          rel="noreferrer"
-        >
-          GitHub <ExternalLink :size="12" />
-        </a>
-        <a
-          class="inline-flex items-center gap-1 text-brand-700 dark:text-brand-300"
-          href="http://192.168.1.250:3000/pedro/golemetry-web"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Gitea <ExternalLink :size="12" />
         </a>
         <span class="muted">{{ $t('settings.version') }} 1.0.0</span>
       </div>
