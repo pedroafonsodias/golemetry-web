@@ -37,7 +37,7 @@ const current = computed(() => route.name)
           class="flex items-center gap-3 rounded-full px-3 py-2.5 text-sm font-semibold transition-colors"
           :class="
             current === tab.name
-              ? 'bg-primary-container text-on-primary-container'
+              ? 'bg-primary-container font-bold text-on-primary-container'
               : 'text-[var(--on-surface-variant)] hover:bg-[var(--surface-container)]'
           "
         >
@@ -102,7 +102,7 @@ const current = computed(() => route.name)
             class="flex h-7 w-12 items-center justify-center rounded-full transition-colors"
             :class="
               current === tab.name
-                ? 'bg-secondary-container text-on-secondary-container'
+                ? 'bg-primary text-on-primary shadow-sm'
                 : 'text-[var(--on-surface-variant)]'
             "
           >
@@ -115,7 +115,7 @@ const current = computed(() => route.name)
           <span
             :class="
               current === tab.name
-                ? 'text-[var(--on-surface)]'
+                ? 'font-bold text-primary dark:text-brand-300'
                 : 'text-[var(--on-surface-variant)]'
             "
           >

@@ -8,7 +8,7 @@ import LockedCard from '@/components/LockedCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import TopPickCard from '@/components/TopPickCard.vue'
 import { accuracyOf } from '@/lib/model'
-import { addDays, isoDate, todayIso } from '@/lib/format'
+import { addDays, formatLongDate, isoDate, todayIso } from '@/lib/format'
 import { openReward, unlockedToday } from '@/lib/unlock'
 import {
   allPredictions,
@@ -54,6 +54,11 @@ onMounted(() => {
 
 <template>
   <div class="space-y-3">
+    <header>
+      <h1 class="text-2xl font-black tracking-tight">{{ $t('common.today') }}</h1>
+      <p class="text-xs muted">{{ formatLongDate(todayIso(), settings.lang) }}</p>
+    </header>
+
     <div class="flex items-center gap-2">
       <div class="flex flex-1 gap-1.5 overflow-x-auto no-scrollbar">
         <RouterLink
