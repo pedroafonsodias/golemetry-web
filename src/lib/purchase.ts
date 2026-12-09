@@ -1,17 +1,10 @@
-import { confirmCheckout, getEntitlement } from '@/api/billing'
+import { confirmCheckout, createCheckout, getEntitlement } from '@/api/billing'
 import { ensureSession } from '@/api/auth'
-import { BILLING } from '@/config/billing'
 import { beginCognitoLogin } from '@/lib/cognito'
 import { applyAccount, applyRemoveAds, settings, syncEntitlement } from '@/store'
 
 export type PurchaseResult = 'active' | 'pending' | 'error'
 export type PurchaseStart = 'redirect' | 'login' | 'unavailable'
-
-function linkFor(userId: string): string {
-  const url = new URL(BILLING.paymentLink)
-  url.searchParams.set('client_reference_id', userId)
-  return url.toString()
-}
 
 /**
  * Start Stripe Checkout with the anonymous user id attached. The purchase is
@@ -39,8 +32,14 @@ export async function startRemoveAdsPurchase(options: {
       return 'unavailable'
     }
   }
-  window.location.assign(linkFor(session.userId))
-  return 'redirect'
+  try {
+    const checkout = await createCheckout()
+    if (!checkout.url) return 'unavailable'
+    window.location.assign(checkout.url)
+    return 'redirect'
+  } catch {
+    return 'unavailable'
+  }
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

@@ -23,6 +23,12 @@ export interface ConfirmResult {
   pending?: boolean
 }
 
+export interface CheckoutStart {
+  success: boolean
+  url: string
+  sessionId: string
+}
+
 const BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '')
 const TIMEOUT_MS = 20_000
 
@@ -67,6 +73,10 @@ export function confirmCheckout(sessionId: string): Promise<ConfirmResult> {
     method: 'POST',
     body: JSON.stringify({ sessionId }),
   })
+}
+
+export function createCheckout(): Promise<CheckoutStart> {
+  return authenticated<CheckoutStart>('/billing/checkout', { method: 'POST' })
 }
 
 export function linkAccount(idToken: string): Promise<AccountLink> {

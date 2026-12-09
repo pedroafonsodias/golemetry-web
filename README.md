@@ -74,15 +74,17 @@ Browsing stays anonymous. **Buying requires an account**: the web sends the
 visitor through the shared Nexumbra Cognito Hosted UI (Google or email/password)
 before opening Stripe, so the purchase can be restored on another device.
 
-- `src/config/billing.ts` holds the public Payment Link and price display.
+- `src/config/billing.ts` holds the price display. The backend creates the
+  Stripe Checkout Session, so the buyer and account ids are bound server-side.
 - `startRemoveAdsPurchase()` checks `GET /me`; if the anonymous user is not
   linked, it starts Cognito login (authorization code + PKCE) with a pending
   purchase flag and resumes checkout after the callback.
 - `POST /auth/link` verifies the Cognito ID token against the pool JWKS
   (RS256, issuer, audience, token type, expiry), stores `userId → Cognito sub`
   in `GolemetryUserLinks`, and migrates an anonymous entitlement to the account.
-- Checkout still passes the anonymous `userId` as `client_reference_id`; the
-  backend resolves it to the account owner at confirm/webhook time.
+- `POST /api/billing/checkout` creates the session only for a linked account,
+  with the anonymous `userId` as `client_reference_id` and the account id in
+  metadata. The webhook/confirm resolve the owner and reject an account mismatch.
 - Stripe sends `checkout.session.completed` to `POST /api/stripe/webhook`. The
   Go API verifies `Stripe-Signature`, checks the Payment Link, amount and user,
   then writes `GolemetryEntitlements` under the account owner.

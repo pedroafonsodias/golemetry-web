@@ -47,9 +47,6 @@ jobs:
           VITE_ADS_ENABLED: "true"
           VITE_ADSENSE_CLIENT: ca-pub-4469564826374044
           VITE_ADSENSE_SLOT_REWARDED: ${{ secrets.GOLEMETRY_ADSENSE_SLOT_REWARDED }}
-          # Public Stripe Payment Link; empty falls back to the link in
-          # src/config/billing.ts. The backend verifies the session/webhook.
-          VITE_STRIPE_REMOVE_ADS_LINK: ${{ secrets.GOLEMETRY_STRIPE_REMOVE_ADS_LINK }}
           VITE_STRIPE_REMOVE_ADS_PRICE: "1.19"
           VITE_COGNITO_CLIENT_ID: 4hh5iarn0280m3chdr7psjtcfe
           VITE_COGNITO_DOMAIN: https://auth.nexumbra.eu
