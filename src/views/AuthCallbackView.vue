@@ -21,9 +21,9 @@ onMounted(async () => {
     applyAccount(account.accountId ?? '', account.email ?? '', true)
     applyRemoveAds(account.adsRemoved)
     if (result.pendingPurchase) {
+      clearPurchasePending()
       const started = await startRemoveAdsPurchase({ skipAccountCheck: true })
       if (started === 'redirect') return
-      clearPurchasePending()
     }
     await router.replace(result.returnTo)
   } catch {
