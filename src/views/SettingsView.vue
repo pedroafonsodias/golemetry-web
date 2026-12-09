@@ -156,12 +156,6 @@ async function restoreRemoveAds() {
     </section>
 
     <section class="card space-y-2 p-4">
-      <h2 class="text-sm font-bold">{{ $t('settings.api') }}</h2>
-      <p class="text-[11px] leading-relaxed muted">{{ $t('settings.apiProxied') }}</p>
-      <code class="block rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] dark:bg-slate-800">{{ settings.apiBase }}</code>
-    </section>
-
-    <section class="card space-y-2 p-4">
       <h2 class="text-sm font-bold">{{ $t('settings.session') }}</h2>
       <p class="text-[11px] leading-relaxed muted">{{ $t('settings.sessionNote') }}</p>
       <div class="flex flex-wrap items-center gap-2">
@@ -196,8 +190,9 @@ async function restoreRemoveAds() {
 
     <section v-if="BILLING.enabled" class="card space-y-2 p-4">
       <h2 class="text-sm font-bold">{{ $t('settings.removeAdsTitle') }}</h2>
-      <div v-if="accountLabel" class="rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] dark:bg-slate-800/60">
-        <span class="font-semibold">{{ $t('settings.accountSignedIn', { email: accountLabel }) }}</span>
+      <div v-if="accountLabel" class="space-y-0.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] dark:bg-slate-800/60">
+        <p class="font-semibold">{{ $t('settings.accountSignedIn', { email: accountLabel }) }}</p>
+        <p class="text-[10px] muted">{{ $t('settings.accountSyncNote') }}</p>
       </div>
       <div v-else class="space-y-1.5">
         <p class="text-[10px] leading-relaxed muted">{{ $t('settings.accountHint') }}</p>

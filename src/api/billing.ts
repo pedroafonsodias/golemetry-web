@@ -1,4 +1,5 @@
 import { getAccessToken, refreshSession } from './auth'
+import type { UserDataPayload } from '@/lib/userData'
 
 /**
  * Entitlement calls. All of them are authenticated with the anonymous Bearer
@@ -21,6 +22,12 @@ export interface ConfirmResult {
   success: boolean
   adsRemoved: boolean
   pending?: boolean
+}
+
+export interface UserDataResponse {
+  success: boolean
+  data: UserDataPayload | null
+  updatedAt: number
 }
 
 export interface CheckoutStart {
@@ -77,6 +84,17 @@ export function confirmCheckout(sessionId: string): Promise<ConfirmResult> {
 
 export function createCheckout(): Promise<CheckoutStart> {
   return authenticated<CheckoutStart>('/billing/checkout', { method: 'POST' })
+}
+
+export function getUserData(): Promise<UserDataResponse> {
+  return authenticated<UserDataResponse>('/user-data')
+}
+
+export function saveUserData(data: UserDataPayload): Promise<{ success: boolean; updatedAt: number }> {
+  return authenticated<{ success: boolean; updatedAt: number }>('/user-data', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
 }
 
 export function linkAccount(idToken: string): Promise<AccountLink> {

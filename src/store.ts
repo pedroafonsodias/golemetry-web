@@ -11,8 +11,15 @@ import { isoDate, addDays, todayIso } from '@/lib/format'
 import type { PlacedBet } from '@/lib/bankroll'
 import { isSupportedLocale, setLocale, type AppLocale } from '@/i18n'
 import { ensureSession, resetIdentity } from '@/api/auth'
-import { getEntitlement } from '@/api/billing'
+import { getEntitlement, getUserData, saveUserData } from '@/api/billing'
 import { resetUnlock, setAdFree } from '@/lib/unlock'
+import {
+  isUserDataPayload,
+  mergeBets,
+  unionNumbers,
+  unionStrings,
+  type UserDataPayload,
+} from '@/lib/userData'
 
 const SETTINGS_KEY = 'golemetry.settings.v1'
 const BETS_KEY = 'golemetry.bets.v1'
@@ -71,6 +78,167 @@ const settings = reactive<Settings>(readJson(SETTINGS_KEY, defaultSettings()))
 if (!isSupportedLocale(settings.lang)) settings.lang = 'en'
 setAdFree(settings.adsRemoved)
 
+const SYNC_KEY = 'golemetry.sync.v1'
+
+interface SyncMeta {
+  preferencesUpdatedAt: number
+  dataUpdatedAt: number
+}
+
+function readSyncMeta(): SyncMeta {
+  try {
+    const raw = localStorage.getItem(SYNC_KEY)
+    if (!raw) return { preferencesUpdatedAt: 0, dataUpdatedAt: 0 }
+    const parsed = JSON.parse(raw) as Partial<SyncMeta>
+    return {
+      preferencesUpdatedAt: Number(parsed.preferencesUpdatedAt) || 0,
+      dataUpdatedAt: Number(parsed.dataUpdatedAt) || 0,
+    }
+  } catch {
+    return { preferencesUpdatedAt: 0, dataUpdatedAt: 0 }
+  }
+}
+
+const syncMeta = readSyncMeta()
+let syncTimer: number | undefined
+let userDataSyncing = false
+let syncQueued = false
+
+function persistSyncMeta() {
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify(syncMeta))
+  } catch {
+    // ignore
+  }
+}
+
+function currentUserData(): UserDataPayload {
+  return {
+    preferences: {
+      lang: settings.lang,
+      theme: settings.theme,
+      favorites: [...settings.favorites],
+      startingBankroll: settings.startingBankroll,
+      unitStake: settings.unitStake,
+    },
+    bets: state.bets.map((bet) => ({ ...bet })),
+    bookmarks: [...state.bookmarks],
+    preferencesUpdatedAt: syncMeta.preferencesUpdatedAt,
+    dataUpdatedAt: syncMeta.dataUpdatedAt,
+  }
+}
+
+function markPreferencesChanged() {
+  syncMeta.preferencesUpdatedAt = Date.now()
+  persistSyncMeta()
+  scheduleUserDataSync()
+}
+
+function markDataChanged() {
+  syncMeta.dataUpdatedAt = Date.now()
+  persistSyncMeta()
+  scheduleUserDataSync()
+}
+
+export function scheduleUserDataSync() {
+  if (!settings.accountId) return
+  if (syncTimer !== undefined) window.clearTimeout(syncTimer)
+  syncTimer = window.setTimeout(() => {
+    syncTimer = undefined
+    void pushUserData()
+  }, 1500)
+}
+
+async function pushUserData() {
+  if (!settings.accountId) return
+  if (userDataSyncing) {
+    syncQueued = true
+    return
+  }
+  userDataSyncing = true
+  try {
+    await saveUserData(currentUserData())
+  } catch {
+    // Offline or transient: the next change/start retries.
+  } finally {
+    userDataSyncing = false
+    if (syncQueued) {
+      syncQueued = false
+      scheduleUserDataSync()
+    }
+  }
+}
+
+/**
+ * Merge the account document into local state, preferring the newer preference
+ * timestamp and unioning bets/bookmarks/favourites. Then upload the merge so a
+ * device that just signed in does not lose its anonymous data.
+ */
+export async function syncUserData(mode: 'merge' | 'sync' = 'sync'): Promise<void> {
+  if (!settings.accountId) return
+  if (userDataSyncing) {
+    syncQueued = true
+    return
+  }
+  userDataSyncing = true
+  try {
+    const response = await getUserData()
+    const remote = response.data && isUserDataPayload(response.data) ? response.data : null
+    if (!remote) {
+      await saveUserData(currentUserData())
+      return
+    }
+    const remotePrefsAt = remote.preferencesUpdatedAt
+    const localPrefsAt = syncMeta.preferencesUpdatedAt
+    const remotePrefsWin = remotePrefsAt >= localPrefsAt
+    if (remotePrefsWin) {
+      if (isSupportedLocale(remote.preferences.lang)) {
+        settings.lang = remote.preferences.lang as AppLocale
+      }
+      if (['light', 'dark', 'system'].includes(remote.preferences.theme)) {
+        settings.theme = remote.preferences.theme as ThemeMode
+      }
+      settings.startingBankroll = Math.max(0, remote.preferences.startingBankroll)
+      settings.unitStake = Math.max(1, remote.preferences.unitStake)
+    }
+    if (mode === 'merge') {
+      settings.favorites = unionNumbers(settings.favorites, remote.preferences.favorites)
+    } else if (remotePrefsWin) {
+      settings.favorites = [...remote.preferences.favorites]
+    }
+
+    const remoteDataAt = remote.dataUpdatedAt
+    const localDataAt = syncMeta.dataUpdatedAt
+    if (mode === 'merge' || remoteDataAt === localDataAt) {
+      state.bets = mergeBets(state.bets, remote.bets)
+      state.bookmarks = unionStrings(state.bookmarks, remote.bookmarks)
+      syncMeta.dataUpdatedAt = Date.now()
+    } else if (remoteDataAt > localDataAt) {
+      // The account is newer, including deletions, so adopt it wholesale.
+      state.bets = [...remote.bets]
+      state.bookmarks = [...remote.bookmarks]
+      syncMeta.dataUpdatedAt = remoteDataAt
+    }
+
+    syncMeta.preferencesUpdatedAt = Math.max(localPrefsAt, remotePrefsAt)
+    persistSyncMeta()
+    persistSettings()
+    persistBets()
+    persistBookmarks()
+    setLocale(settings.lang)
+    applyTheme()
+    await saveUserData(currentUserData())
+  } catch {
+    // Keep local data when the account service is unavailable.
+  } finally {
+    userDataSyncing = false
+    if (syncQueued) {
+      syncQueued = false
+      scheduleUserDataSync()
+    }
+  }
+}
+
 export const state = reactive({
   ready: false,
   loading: false,
@@ -118,12 +286,14 @@ export function setLanguage(lang: AppLocale) {
   settings.lang = lang
   setLocale(lang)
   persistSettings()
+  markPreferencesChanged()
 }
 
 export function setTheme(theme: ThemeMode) {
   settings.theme = theme
   applyTheme()
   persistSettings()
+  markPreferencesChanged()
 }
 
 export function setApiConfig(base: string) {
@@ -137,11 +307,13 @@ export function setApiConfig(base: string) {
 export function setStartingBankroll(value: number) {
   settings.startingBankroll = Math.max(0, value)
   persistSettings()
+  markPreferencesChanged()
 }
 
 export function setUnitStake(value: number) {
   settings.unitStake = Math.max(1, value)
   persistSettings()
+  markPreferencesChanged()
 }
 
 export function toggleFavorite(leagueId: number) {
@@ -149,6 +321,7 @@ export function toggleFavorite(leagueId: number) {
   if (index >= 0) settings.favorites.splice(index, 1)
   else settings.favorites.push(leagueId)
   persistSettings()
+  markPreferencesChanged()
 }
 
 export function toggleBookmark(matchId: string) {
@@ -156,11 +329,13 @@ export function toggleBookmark(matchId: string) {
   if (index >= 0) state.bookmarks.splice(index, 1)
   else state.bookmarks.push(matchId)
   persistBookmarks()
+  markDataChanged()
 }
 
 export function addBet(bet: PlacedBet) {
   state.bets.push(bet)
   persistBets()
+  markDataChanged()
 }
 
 export function removeBet(id: string) {
@@ -168,6 +343,7 @@ export function removeBet(id: string) {
   if (index >= 0) {
     state.bets.splice(index, 1)
     persistBets()
+    markDataChanged()
   }
 }
 
@@ -176,11 +352,13 @@ export function setBetResult(id: string, result: 'WON' | 'LOST' | 'VOID' | null)
   if (!bet) return
   bet.resultOverride = result
   persistBets()
+  markDataChanged()
 }
 
 export function clearBets() {
   state.bets.splice(0, state.bets.length)
   persistBets()
+  markDataChanged()
 }
 
 export function setAdsConsent(value: AdsConsent) {
@@ -261,6 +439,13 @@ export function resetLocalData() {
   localStorage.removeItem(SETTINGS_KEY)
   localStorage.removeItem(BETS_KEY)
   localStorage.removeItem(BOOKMARKS_KEY)
+  localStorage.removeItem(SYNC_KEY)
+  syncMeta.preferencesUpdatedAt = 0
+  syncMeta.dataUpdatedAt = 0
+  if (syncTimer !== undefined) {
+    window.clearTimeout(syncTimer)
+    syncTimer = undefined
+  }
   resetUnlock()
   Object.assign(settings, defaultSettings())
   setAdFree(false)
@@ -413,8 +598,11 @@ export function initApp() {
   }
   // Invisible anonymous identity: the first load works with the API key even
   // while this resolves; later requests carry the bearer token. Once the token
-  // exists, hydrate the Remove ads entitlement (the server wins).
-  void syncEntitlement().catch(() => null)
+  // exists, hydrate the Remove ads entitlement and the account document.
+  void (async () => {
+    await syncEntitlement().catch(() => null)
+    if (settings.accountId) await syncUserData().catch(() => null)
+  })()
   void loadCore()
 }
 

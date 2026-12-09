@@ -102,6 +102,21 @@ The entitlement is keyed by the linked account, so signing in on another browser
 restores it. The Android Play purchase is still separate until the app signs
 into the same account and the backend verifies Play purchases.
 
+### Account data
+
+`GET/PUT /api/user-data` stores the account's preferences (language, theme,
+favourite leagues, bankroll, unit stake), saved matches and bets. The document
+is capped at 200 KB and kept in `GolemetryUserData`.
+
+- On first login the local anonymous document is merged with the account:
+  favourites/bookmarks are unioned and bets are merged by id.
+- After that, the newer `preferencesUpdatedAt`/`dataUpdatedAt` wins, so edits and
+  deletions propagate to the other devices.
+- Local changes are pushed with a 1.5 s debounce; account data is pulled on app
+  start and after login.
+- “Reset local data” clears this device and its anonymous identity; it does not
+  delete the account document, which returns on the next sign-in.
+
 ## Advertising
 
 **AdMob is mobile-only** — it cannot render on the web. The web build therefore supports Google

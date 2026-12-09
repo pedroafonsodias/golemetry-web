@@ -8,7 +8,7 @@ import {
   consumeCognitoCallback,
 } from '@/lib/cognito'
 import { startRemoveAdsPurchase } from '@/lib/purchase'
-import { applyAccount, applyRemoveAds } from '@/store'
+import { applyAccount, applyRemoveAds, syncUserData } from '@/store'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -20,6 +20,7 @@ onMounted(async () => {
     const account = await linkAccount(result.idToken)
     applyAccount(account.accountId ?? '', account.email ?? '', true)
     applyRemoveAds(account.adsRemoved)
+    await syncUserData('merge').catch(() => null)
     if (result.pendingPurchase) {
       clearPurchasePending()
       const started = await startRemoveAdsPurchase({ skipAccountCheck: true })
