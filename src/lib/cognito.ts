@@ -142,3 +142,10 @@ export function clearPurchasePending() {
 export function isPurchasePending(): boolean {
   return read(PENDING_KEY) === '1'
 }
+
+export function clearCognitoState() {
+  remove(VERIFIER_KEY)
+  remove(STATE_KEY)
+  remove(RETURN_KEY)
+  remove(PENDING_KEY)
+}

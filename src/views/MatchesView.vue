@@ -11,13 +11,15 @@ import MatchCard from '@/components/MatchCard.vue'
 import Segmented from '@/components/Segmented.vue'
 import type { Prediction } from '@/api/types'
 import { hasFinished, hasPublicPrediction } from '@/lib/model'
-import { todayIso } from '@/lib/format'
+import { formatLongDate, todayIso } from '@/lib/format'
 import { openReward, unlockedToday } from '@/lib/unlock'
 import { leagueOptions, loadDate, settings, state, toggleBookmark } from '@/store'
 
 const router = useRouter()
 const route = useRoute()
-const date = ref(typeof route.query.date === 'string' && route.query.date ? route.query.date : todayIso())
+const validDate = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+const date = ref(validDate(route.query.date) ? route.query.date : todayIso())
 const dayPredictions = ref<Prediction[]>([])
 const loadingDay = ref(false)
 const mode = ref('all')
@@ -44,9 +46,14 @@ watch(date, loadDay)
 watch(
   () => route.query.date,
   (value) => {
-    if (typeof value === 'string' && value && value !== date.value) date.value = value
+    if (validDate(value) && value !== date.value) date.value = value
   },
 )
+watch(date, (value) => {
+  if (route.query.date !== value) {
+    void router.replace({ name: 'matches', query: { ...route.query, date: value } })
+  }
+})
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -113,6 +120,9 @@ function openMatch(prediction: Prediction) {
     </header>
 
     <DateStrip v-model="date" />
+    <p class="text-[10px] font-semibold muted">
+      {{ date === todayIso() ? $t('common.today') + ' · ' : '' }}{{ formatLongDate(date, settings.lang) }}
+    </p>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
       <div class="relative flex-1">

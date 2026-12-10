@@ -30,7 +30,7 @@ import {
   type MarketGroup,
 } from '@/lib/ai'
 import { betFromCombo, betFromSingle } from '@/lib/placed'
-import { fmtOdds, fmtPct } from '@/lib/format'
+import { fmtOdds, fmtPct, todayIso } from '@/lib/format'
 import { addBet, settings, state } from '@/store'
 import { openReward, unlockedToday } from '@/lib/unlock'
 
@@ -83,8 +83,11 @@ const marketOptions = computed(() => [
 const source = computed<Prediction[]>(() => {
   if (range.value === 'today') return state.today
   if (range.value === 'yesterday') return state.yesterday
+  const today = todayIso()
   const map = new Map<string, Prediction>()
-  for (const p of [...state.today, ...state.yesterday, ...state.week]) map.set(p.matchId, p)
+  for (const p of state.week) {
+    if (p.date < today) map.set(p.matchId, p)
+  }
   return [...map.values()]
 })
 
@@ -280,12 +283,12 @@ const quickPrompts = computed(() => [
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('ai.singles') }}</p>
         <p class="text-xl font-black tabular">{{ yesterdayStats.won }}/{{ yesterdayStats.settled }}</p>
-        <p class="text-[10px] muted">{{ yesterdayStats.percent ?? '—' }}%</p>
+        <p class="text-[10px] muted">{{ yesterdayStats.percent == null ? '—' : yesterdayStats.percent + '%' }}</p>
       </div>
       <div class="border-l border-[var(--line)]">
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('ai.combos') }}</p>
         <p class="text-xl font-black tabular">{{ yesterdayComboStats.won }}/{{ yesterdayComboStats.settled }}</p>
-        <p class="text-[10px] muted">{{ yesterdayComboStats.percent ?? '—' }}%</p>
+        <p class="text-[10px] muted">{{ yesterdayComboStats.percent == null ? '—' : yesterdayComboStats.percent + '%' }}</p>
       </div>
     </section>
 

@@ -133,6 +133,14 @@ Resources:
           ReferrerPolicy:
             ReferrerPolicy: strict-origin-when-cross-origin
             Override: true
+        CustomHeadersConfig:
+          Items:
+            - Header: permissions-policy
+              Value: 'camera=(), microphone=(), geolocation=(), payment=()'
+              Override: true
+            - Header: x-permitted-cross-domain-policies
+              Value: none
+              Override: true
 
   Distribution:
     Type: AWS::CloudFront::Distribution

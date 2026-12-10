@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Plus, Trash2 } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -21,7 +22,7 @@ import {
 } from '@/lib/bankroll'
 import { marketLabelKey, type MarketGroup } from '@/lib/ai'
 import { manualBet as makeManualBet } from '@/lib/placed'
-import { fmtMoney, fmtOdds, fmtPct, fmtSignedMoney, todayIso } from '@/lib/format'
+import { fmtMoney, fmtOdds, fmtPct, fmtSignedMoney, localeFor, todayIso } from '@/lib/format'
 import {
   addBet,
   clearBets,
@@ -32,6 +33,9 @@ import {
   state,
 } from '@/store'
 
+const { t } = useI18n()
+const money = (value: number) => fmtMoney(value, 'EUR', localeFor(settings.lang))
+const signedMoney = (value: number) => fmtSignedMoney(value, 'EUR', localeFor(settings.lang))
 const tab = ref('active')
 const showAdd = ref(false)
 const added = ref(false)
@@ -100,14 +104,24 @@ const simSummary = computed(() =>
   simResults.value ? summarizeBankroll(0, simResults.value) : null,
 )
 
+const simStakeValid = computed(() => {
+  const stake = Number(simStake.value)
+  return Number.isFinite(stake) && stake > 0
+})
+
 function runSimulation() {
+  const stake = Number(simStake.value)
+  if (!Number.isFinite(stake) || stake <= 0) {
+    simResults.value = []
+    return
+  }
   const days = latestDays(weekByDate.value, Number(simDays.value), todayIso())
   if (simStrategy.value === 'top5') {
-    simResults.value = simulateTop5(days, simStake.value)
+    simResults.value = simulateTop5(days, stake)
   } else if (simStrategy.value === 'ai') {
-    simResults.value = simulateAiCombos(days, simStake.value, Number(simFold.value))
+    simResults.value = simulateAiCombos(days, stake, Number(simFold.value))
   } else {
-    simResults.value = simulateCustom(days, simStake.value, {
+    simResults.value = simulateCustom(days, stake, {
       risk: Number(simRisk.value),
       market: simMarket.value as MarketGroup,
       legs: Number(simLegs.value),
@@ -116,11 +130,24 @@ function runSimulation() {
 }
 
 function askClear() {
-  if (window.confirm('Delete every registered bet?')) clearBets()
+  if (window.confirm(t('bets.clearConfirm'))) clearBets()
 }
 
+const manualValid = computed(() => {
+  const odds = Number(manual.value.odds)
+  const stake = Number(manual.value.stake)
+  return (
+    !!manual.value.label.trim() &&
+    !!manual.value.date &&
+    Number.isFinite(odds) &&
+    odds > 1 &&
+    Number.isFinite(stake) &&
+    stake > 0
+  )
+})
+
 function submitManual() {
-  if (!manual.value.label.trim() || manual.value.odds <= 1 || manual.value.stake <= 0) return
+  if (!manualValid.value) return
   addBet(
     makeManualBet({
       date: manual.value.date,
@@ -161,7 +188,12 @@ function profitClass(profit: number) {
         <h1 class="text-2xl font-black tracking-tight">{{ $t('bets.title') }}</h1>
         <p class="text-xs muted">{{ $t('bets.subtitle') }}</p>
       </div>
-      <button type="button" class="btn btn-primary !px-2.5" @click="showAdd = true">
+      <button
+        type="button"
+        class="btn btn-primary !px-2.5"
+        :aria-label="$t('bets.addBet')"
+        @click="showAdd = true"
+      >
         <Plus :size="15" /> <span class="hidden sm:inline">{{ $t('bets.addBet') }}</span>
       </button>
     </header>
@@ -169,17 +201,17 @@ function profitClass(profit: number) {
     <section class="card grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('bets.balance') }}</p>
-        <p class="text-xl font-black tabular">{{ fmtMoney(summary.balance) }}</p>
+        <p class="text-xl font-black tabular">{{ money(summary.balance) }}</p>
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('bets.profit') }}</p>
         <p class="text-xl font-black tabular" :class="profitClass(summary.profit)">
-          {{ fmtSignedMoney(summary.profit) }}
+          {{ signedMoney(summary.profit) }}
         </p>
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('bets.inPlay') }}</p>
-        <p class="text-xl font-black tabular">{{ fmtMoney(summary.pendingStake) }}</p>
+        <p class="text-xl font-black tabular">{{ money(summary.pendingStake) }}</p>
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('bets.winRate') }}</p>
@@ -211,7 +243,7 @@ function profitClass(profit: number) {
             <span>{{ row.bet.date }}</span>
             <span>{{ $t(marketLabelKey(row.bet.type)) }}</span>
             <span>{{ $t('bets.oddsLabel') }} {{ fmtOdds(row.bet.odds) }}</span>
-            <span>{{ $t('bets.stake') }} {{ fmtMoney(row.bet.stake) }}</span>
+            <span>{{ $t('bets.stake') }} {{ money(row.bet.stake) }}</span>
             <span v-if="row.bet.legs.length">{{ row.bet.legs.length }} {{ $t('ai.legs') }}</span>
           </div>
           <div class="mt-2 flex flex-wrap gap-1.5">
@@ -224,7 +256,12 @@ function profitClass(profit: number) {
             <button type="button" class="btn btn-ghost !px-2 !py-1 text-[11px]" @click="setBetResult(row.bet.id, 'VOID')">
               {{ $t('common.void') }}
             </button>
-            <button type="button" class="btn btn-ghost ml-auto !px-2 !py-1 text-[11px]" @click="removeBet(row.bet.id)">
+            <button
+              type="button"
+              class="btn btn-ghost ml-auto !px-2 !py-1 text-[11px]"
+              :aria-label="$t('common.remove')"
+              @click="removeBet(row.bet.id)"
+            >
               <Trash2 :size="12" />
             </button>
           </div>
@@ -240,14 +277,14 @@ function profitClass(profit: number) {
             <span class="min-w-0 flex-1 truncate text-xs font-semibold">{{ row.label }}</span>
             <Pill :variant="outcomeVariant(row.outcome)">{{ $t(`common.${row.outcome.toLowerCase()}`) }}</Pill>
             <span class="text-xs font-black tabular" :class="profitClass(betProfit(row.bet.stake, row.bet.odds, row.outcome))">
-              {{ fmtSignedMoney(betProfit(row.bet.stake, row.bet.odds, row.outcome)) }}
+              {{ signedMoney(betProfit(row.bet.stake, row.bet.odds, row.outcome)) }}
             </span>
           </div>
           <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] muted">
             <span>{{ row.bet.date }}</span>
             <span>{{ $t(marketLabelKey(row.bet.type)) }}</span>
             <span>{{ $t('bets.oddsLabel') }} {{ fmtOdds(row.bet.odds) }}</span>
-            <span>{{ $t('bets.stake') }} {{ fmtMoney(row.bet.stake) }}</span>
+            <span>{{ $t('bets.stake') }} {{ money(row.bet.stake) }}</span>
             <button type="button" class="ml-auto text-[10px] font-semibold" @click="setBetResult(row.bet.id, null)">
               {{ $t('bets.settle') }}
             </button>
@@ -302,7 +339,7 @@ function profitClass(profit: number) {
             <option value="4">{{ $t('ai.fold', { n: 4 }) }}</option>
           </select>
         </div>
-        <button type="button" class="btn btn-primary" @click="runSimulation">
+        <button type="button" class="btn btn-primary" :disabled="!simStakeValid" @click="runSimulation">
           {{ $t('bets.run') }}
         </button>
       </section>
@@ -312,7 +349,7 @@ function profitClass(profit: number) {
           <div>
             <p class="text-[10px] uppercase tracking-wide muted">{{ $t('bets.profit') }}</p>
             <p class="text-lg font-black tabular" :class="profitClass(simSummary.profit)">
-              {{ fmtSignedMoney(simSummary.profit) }}
+              {{ signedMoney(simSummary.profit) }}
             </p>
           </div>
           <div class="border-x border-[var(--line)]">
@@ -333,7 +370,7 @@ function profitClass(profit: number) {
             <Pill :variant="outcomeVariant(row.outcome)">{{ $t(`common.${row.outcome.toLowerCase()}`) }}</Pill>
             <span class="text-[11px] font-semibold tabular">{{ fmtOdds(row.odds) }}</span>
             <span class="text-[11px] font-black tabular" :class="profitClass(betProfit(row.stake, row.odds, row.outcome))">
-              {{ fmtSignedMoney(betProfit(row.stake, row.odds, row.outcome)) }}
+              {{ signedMoney(betProfit(row.stake, row.odds, row.outcome)) }}
             </span>
           </article>
         </div>
@@ -372,14 +409,14 @@ function profitClass(profit: number) {
             <input v-model.number="manual.stake" class="input mt-1" type="number" min="1" step="1" />
           </label>
         </div>
-        <p v-if="manual.odds <= 1 || manual.stake <= 0" class="text-[11px] text-rose-600">
+        <p v-if="manual.label.trim() && !manualValid" class="text-[11px] text-rose-600">
           {{ $t('bets.invalidStake') }}
         </p>
       </div>
       <template #footer>
         <div class="flex justify-end gap-2">
           <button type="button" class="btn btn-ghost" @click="showAdd = false">{{ $t('common.cancel') }}</button>
-          <button type="button" class="btn btn-primary" :disabled="!manual.label.trim() || manual.odds <= 1 || manual.stake <= 0" @click="submitManual">
+          <button type="button" class="btn btn-primary" :disabled="!manualValid" @click="submitManual">
             {{ $t('bets.register') }}
           </button>
         </div>

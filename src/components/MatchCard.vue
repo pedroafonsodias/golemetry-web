@@ -106,8 +106,11 @@ const probabilities = computed(() => {
         v-if="showBookmark"
         type="button"
         class="shrink-0 rounded-full p-1 text-[var(--on-surface-variant)]"
-        :aria-label="$t('common.save')"
+        :aria-label="bookmarked ? $t('common.remove') : $t('common.save')"
+        :aria-pressed="bookmarked"
         @click.stop="emit('bookmark')"
+        @keydown.enter.stop
+        @keydown.space.stop
       >
         <Heart
           :size="17"

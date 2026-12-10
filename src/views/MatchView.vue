@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Heart, Plus } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
@@ -109,6 +109,13 @@ async function ensurePrediction() {
 }
 
 onMounted(ensurePrediction)
+watch(
+  () => [route.params.id, route.query.date],
+  () => {
+    loaded.value = null
+    void ensurePrediction()
+  },
+)
 </script>
 
 <template>

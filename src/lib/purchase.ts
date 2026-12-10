@@ -34,7 +34,9 @@ export async function startRemoveAdsPurchase(options: {
   }
   try {
     const checkout = await createCheckout()
-    if (!checkout.url) return 'unavailable'
+    if (!checkout.url || !checkout.url.startsWith('https://checkout.stripe.com/')) {
+      return 'unavailable'
+    }
     window.location.assign(checkout.url)
     return 'redirect'
   } catch {

@@ -66,7 +66,7 @@ onMounted(() => {
       <div class="border-x border-[var(--line)] text-center">
         <p class="text-[10px] font-semibold uppercase tracking-wide muted">{{ $t('top5.percent') }}</p>
         <p class="text-2xl font-black tabular text-brand-700 dark:text-brand-300">
-          {{ record.percent ?? '—' }}%
+          {{ record.percent == null ? '—' : record.percent + '%' }}
         </p>
       </div>
       <div class="text-center">

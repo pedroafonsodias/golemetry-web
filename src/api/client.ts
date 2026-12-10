@@ -28,13 +28,29 @@ interface ApiConfig {
   base: string
 }
 
-// Same-origin by default: the site's /api proxy injects the upstream key.
+// Same-origin only: /api is the edge proxy that injects the upstream key. The
+// stored/configured base is sanitised so a tampered localStorage value cannot
+// send the Bearer token to another origin.
+function safeBase(value: string | undefined): string {
+  const fallback = '/api'
+  if (!value) return fallback
+  try {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://localhost'
+    const url = new URL(value, origin)
+    if (url.origin !== origin) return fallback
+    const path = url.pathname.replace(/\/+$/, '')
+    return path.startsWith('/') && path ? path : fallback
+  } catch {
+    return fallback
+  }
+}
+
 let config: ApiConfig = {
-  base: (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, ''),
+  base: safeBase(import.meta.env.VITE_API_BASE || '/api'),
 }
 
 export function configureApi(next: Partial<ApiConfig>) {
-  if (next.base !== undefined) config.base = next.base.replace(/\/+$/, '')
+  if (next.base !== undefined) config.base = safeBase(next.base)
 }
 
 export function apiConfig(): Readonly<ApiConfig> {

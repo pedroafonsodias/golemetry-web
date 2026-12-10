@@ -20,7 +20,7 @@ export interface AuthSession {
 
 const DEVICE_KEY = 'golemetry.device.v1'
 const SESSION_KEY = 'golemetry.session.v1'
-const AUTH_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '')
+const AUTH_BASE = '/api'
 const REFRESH_MARGIN_MS = 60_000
 const REQUEST_TIMEOUT_MS = 15_000
 
@@ -155,15 +155,27 @@ async function createAnonymous(): Promise<AuthSession | null> {
 export async function refreshSession(): Promise<AuthSession | null> {
   const current = session
   if (!current?.refreshToken) return null
+  if (Date.now() < retryAt) return null
   try {
     const response = await postAuth('/auth/refresh', { refreshToken: current.refreshToken })
-    const next = await readSession(response)
-    if (next) return next
+    if (response.ok) {
+      const next = await readSession(response)
+      if (next) return next
+      // A malformed success response is transient; keep the identity.
+      retryAt = Date.now() + 60_000
+      return null
+    }
+    if (response.status === 401 || response.status === 403) {
+      clearSession()
+    } else {
+      // Do not throw away the account link on a network/server blip.
+      retryAt = Date.now() + 60_000
+    }
+    return null
   } catch {
-    // fall through to a fresh anonymous identity
+    retryAt = Date.now() + 60_000
+    return null
   }
-  clearSession()
-  return null
 }
 
 export async function ensureSession(): Promise<AuthSession | null> {
@@ -177,6 +189,9 @@ export async function ensureSession(): Promise<AuthSession | null> {
     if (session?.refreshToken) {
       const refreshed = await refreshSession()
       if (refreshed) return refreshed
+      // The refresh failed transiently and the old session is still cached;
+      // keep the identity instead of replacing it with a new anonymous user.
+      if (session?.refreshToken) return null
     }
     return createAnonymous()
   })().finally(() => {

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Check, ExternalLink, RotateCcw } from '@lucide/vue'
 import Segmented from '@/components/Segmented.vue'
 import { BILLING } from '@/config/billing'
 import { beginCognitoLogin } from '@/lib/cognito'
 import { startRemoveAdsPurchase } from '@/lib/purchase'
 import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
+import { localeFor } from '@/lib/format'
 import {
   leagueOptions,
   resetLocalData,
@@ -15,6 +17,8 @@ import {
   syncEntitlement,
   toggleFavorite,
 } from '@/store'
+
+const { t } = useI18n()
 
 const languageNames: Record<AppLocale, string> = {
   en: 'English',
@@ -32,7 +36,11 @@ const themeOptions = [
 ]
 
 function confirmReset() {
-  if (confirm('Reset local data?')) resetLocalData()
+  if (confirm(t('settings.resetConfirm'))) {
+    resetLocalData()
+    // Reload so ad scripts and in-memory state cannot survive the consent reset.
+    window.location.reload()
+  }
 }
 
 const buying = ref(false)
@@ -41,7 +49,7 @@ const accountLabel = computed(
   () => settings.accountEmail || settings.accountId || '',
 )
 const priceLabel = computed(() =>
-  new Intl.NumberFormat(settings.lang, {
+  new Intl.NumberFormat(localeFor(settings.lang), {
     style: 'currency',
     currency: BILLING.currency,
   }).format(BILLING.price),

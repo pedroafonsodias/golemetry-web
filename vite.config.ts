@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
-      host: true,
+      host: env.VITE_DEV_HOST || 'localhost',
       // Dev only: the same-origin /api proxy, with the key injected here in
       // Node. The key never reaches the browser bundle.
       proxy: {

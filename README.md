@@ -150,7 +150,7 @@ clients can later be wired to the same account.
   request is made and the content gate falls back to unlocking without a video.
 - Facebook is kept for install attribution but `setAutoLogAppEventsEnabled` runs only after
   consent.
-- “Remove ads” is the Play billing purchase (`golemetry_remove_ads`); it is Android-only.
+- “Remove ads” is the Play billing purchase (`golemetry_remove_ads`) on Android; the web sells it through Stripe Checkout with an account login.
 
 ### Today unlock gate
 
@@ -253,5 +253,6 @@ src/
 
 The web client uses the same API and the same rules: the 50% public-confidence floor, "No
 prediction" rows excluded from accuracy, the canonical TopPredictions history, and AI risk scores.
-The Android-only pieces (Play billing "Remove ads", rewarded ads, AdMob native cards) are replaced
-by the web ad slot and a free local configuration; the data model and betting logic are shared.
+The Android Play purchase is replaced on the web by Stripe Checkout with an account login;
+rewarded ads/AdMob cards are replaced by AdSense and the web reward slot. The data model and
+betting logic are shared.

@@ -181,10 +181,10 @@ onMounted(() => {
             <li v-for="row in favoriteRows" :key="row.leagueId" class="flex items-center gap-2 py-2">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-semibold">{{ row.name }}</p>
-                <p class="text-[10px] muted">{{ row.count }} {{ $t('top5.settled') }}</p>
+                <p class="text-[10px] muted">{{ row.stats.settled }} {{ $t('top5.settled') }}</p>
               </div>
               <span class="text-sm font-black tabular" :class="row.stats.percent != null && row.stats.percent >= 50 ? 'text-emerald-600 dark:text-emerald-400' : 'muted'">
-                {{ row.stats.percent ?? '—' }}%
+                {{ row.stats.percent == null ? '—' : row.stats.percent + '%' }}
               </span>
             </li>
           </ul>

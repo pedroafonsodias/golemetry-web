@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { CalendarDays } from '@lucide/vue'
-import { addDays, isoDate, todayIso } from '@/lib/format'
+import { addDays, isoDate, localeFor, todayIso } from '@/lib/format'
+import { settings } from '@/store'
 
 const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
@@ -14,7 +15,7 @@ const days = computed(() => {
     const date = addDays(today, index - 4)
     return {
       iso: isoDate(date),
-      weekday: date.toLocaleDateString(undefined, { weekday: 'short' }),
+      weekday: date.toLocaleDateString(localeFor(settings.lang), { weekday: 'short' }),
       day: date.getDate(),
       isToday: isoDate(date) === todayIso(),
     }
@@ -24,8 +25,12 @@ const days = computed(() => {
 function openCalendar() {
   const input = calendar.value
   if (!input) return
-  if (typeof input.showPicker === 'function') input.showPicker()
-  else input.click()
+  try {
+    if (typeof input.showPicker === 'function') input.showPicker()
+    else input.click()
+  } catch {
+    input.click()
+  }
 }
 
 function select(value: string) {
@@ -40,6 +45,8 @@ function select(value: string) {
         v-for="day in days"
         :key="day.iso"
         type="button"
+        :aria-pressed="modelValue === day.iso"
+        :aria-label="day.isToday ? $t('common.today') : `${day.weekday} ${day.day}`"
         class="flex min-w-[52px] shrink-0 flex-col items-center rounded-xl border px-2 py-1.5 transition-colors"
         :class="
           modelValue === day.iso

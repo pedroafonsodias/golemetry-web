@@ -13,7 +13,7 @@ const tabs = [
   { name: 'bets', label: 'nav.bets', icon: ShoppingCart },
 ]
 
-const current = computed(() => route.name)
+const current = computed(() => (route.name === 'match' ? 'matches' : route.name))
 </script>
 
 <template>
@@ -34,6 +34,7 @@ const current = computed(() => route.name)
           v-for="tab in tabs"
           :key="tab.name"
           :to="{ name: tab.name }"
+          :aria-current="current === tab.name ? 'page' : undefined"
           class="flex items-center gap-3 rounded-full px-3 py-2.5 text-sm font-semibold transition-colors"
           :class="
             current === tab.name
@@ -49,6 +50,7 @@ const current = computed(() => route.name)
       <div class="mt-auto flex flex-col gap-1 border-t border-[var(--line)] pt-3">
         <RouterLink
           :to="{ name: 'settings' }"
+          :aria-current="current === 'settings' ? 'page' : undefined"
           class="flex items-center gap-3 rounded-full px-3 py-2.5 text-sm font-semibold transition-colors"
           :class="
             current === 'settings'
@@ -96,6 +98,7 @@ const current = computed(() => route.name)
           v-for="tab in tabs"
           :key="tab.name"
           :to="{ name: tab.name }"
+          :aria-current="current === tab.name ? 'page' : undefined"
           class="flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium"
         >
           <span

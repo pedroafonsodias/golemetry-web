@@ -36,7 +36,7 @@ export interface CheckoutStart {
   sessionId: string
 }
 
-const BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '')
+const BASE = '/api'
 const TIMEOUT_MS = 20_000
 
 async function authenticated<T>(path: string, init: RequestInit = {}): Promise<T> {

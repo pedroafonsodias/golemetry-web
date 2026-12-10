@@ -11,7 +11,9 @@ defineEmits<{ unlock: [] }>()
       <button type="button" class="btn btn-primary" @click="$emit('unlock')">
         {{ button }}
       </button>
-      <p class="text-[10px] muted">{{ $t('unlock.removeAdsNote') }}</p>
+      <RouterLink to="/settings" class="text-[10px] font-semibold text-primary underline">
+        {{ $t('unlock.removeAdsNote') }}
+      </RouterLink>
     </div>
   </div>
 </template>
