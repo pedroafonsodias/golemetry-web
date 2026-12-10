@@ -221,8 +221,7 @@ secret in Secrets Manager (`golemetry/auth`). CloudFront forwards
 
 **This phase is additive.** The API key still authenticates every endpoint, so
 old app versions and the first load work exactly as before; the token is an
-identity layer for the next phase (per-user quotas, saved bets/bookmarks,
-account linking). The Android app can use the same endpoints with
+identity layer for per-user quotas, saved bets/bookmarks and account linking. The Android app can use the same endpoints with
 `platform:"android"` and store the tokens in `EncryptedSharedPreferences`.
 
 Phase-1 storage is `localStorage` for both tokens; the access token is short
@@ -230,10 +229,9 @@ lived and the refresh token can move to an HttpOnly cookie later without
 changing the API contract.
 
 - GitHub: <https://github.com/pedroafonsodias/golemetry-web>
-- Gitea: <http://192.168.1.250:3000/pedro/golemetry-web>
 
-The CI build reads the shared API key from the `GOLEMETRY_API_KEY` repository secret; it is never
-committed. Without the secret the build still succeeds and the app asks for a key once.
+The dev proxy reads the shared API key from `GOLEMETRY_API_KEY` in `.env.local`; production
+CloudFront injects it at the edge. It is never bundled or committed.
 
 ## Project structure
 
