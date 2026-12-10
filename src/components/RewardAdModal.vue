@@ -60,7 +60,9 @@ function startTimer() {
   // rewarded unit can replace this when an Ad Manager/rewarded network exists.
   remaining.value = noAdMode.value ? 1 : 5
   unfilled.value = false
-  statusTimer = window.setTimeout(checkAdStatus, 5000)
+  if (adAvailable.value && rewardedConfigured.value) {
+    statusTimer = window.setTimeout(checkAdStatus, 5000)
+  }
   timer = window.setInterval(() => {
     if (remaining.value > 0) {
       remaining.value -= 1
