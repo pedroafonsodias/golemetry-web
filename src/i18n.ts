@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import { robotMessages } from '@/lib/robot-i18n'
 
 export const SUPPORTED_LOCALES = ['en', 'pt', 'es', 'fr', 'de', 'nl'] as const
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]
@@ -1084,6 +1085,15 @@ const nl = {
 }
 
 const messages = { en, pt, es, fr, de, nl }
+
+// Robot page strings live in their own module so the six large locale blocks
+// above stay untouched.
+for (const [code, extra] of Object.entries(robotMessages)) {
+  const target = (messages as Record<string, Record<string, unknown>>)[code]
+  if (!target) continue
+  target.robot = extra.robot
+  target.nav = { ...(target.nav as Record<string, unknown>), robot: extra.navRobot }
+}
 
 export const i18n = createI18n({
   legacy: false,

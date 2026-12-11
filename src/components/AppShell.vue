@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { CalendarDays, Home, Settings, ShoppingCart, Smile, Star } from '@lucide/vue'
+import { Bot, CalendarDays, Home, Settings, ShoppingCart, Smile, Star } from '@lucide/vue'
 
 const route = useRoute()
 
@@ -11,6 +11,7 @@ const tabs = [
   { name: 'top5', label: 'nav.top5', icon: Star },
   { name: 'ai', label: 'nav.ai', icon: Smile },
   { name: 'bets', label: 'nav.bets', icon: ShoppingCart },
+  { name: 'robot', label: 'nav.robot', icon: Bot },
 ]
 
 const current = computed(() => (route.name === 'match' ? 'matches' : route.name))

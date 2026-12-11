@@ -1,4 +1,5 @@
 import type {
+  BotLedgerResponse,
   LeaguesResponse,
   MetadataResponse,
   PredictionsResponse,
@@ -173,4 +174,9 @@ export function getLeagues(date: string): Promise<LeaguesResponse> {
 
 export function getMetadata(ids: string[]): Promise<MetadataResponse> {
   return request<MetadataResponse>('/metadata', { ids: ids.join(',') })
+}
+
+
+export function getBotLedger(): Promise<BotLedgerResponse> {
+  return request<BotLedgerResponse>('/bot/ledger', {}, { retries: 1, timeout: 30_000 })
 }

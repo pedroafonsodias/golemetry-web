@@ -139,3 +139,28 @@ export interface MetadataResponse {
   metadata: EntityMetadata | EntityMetadata[] | null
   count?: number
 }
+
+export type RobotOutcome = 'WON' | 'LOST' | 'PENDING' | 'VOID'
+
+export interface BotStrategyBet {
+  odds: number
+  outcome: RobotOutcome
+  matchId?: string | null
+  homeTeam?: string | null
+  awayTeam?: string | null
+  league?: string | null
+  market?: string | null
+}
+
+export interface BotStrategy {
+  stakePct?: number
+  days: Record<string, BotStrategyBet[]>
+}
+
+export interface BotLedgerResponse {
+  success: boolean
+  generatedAt?: string
+  start?: string
+  end?: string
+  strategy?: BotStrategy
+}

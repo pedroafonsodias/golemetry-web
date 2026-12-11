@@ -20,6 +20,8 @@ and desktops.
 - **Bets** — balance, profit, money in play, win rate and ROI; registered singles/accumulators
   settle automatically from results (or manually), plus a flat-stake simulator for the daily
   Top 5, AI accumulators or a custom strategy.
+- **Robot** — the backend-decided compounding bankroll: full history, start value/date,
+  per-day record with the same green/red dots as Top 5, and expandable days showing every bet.
 - **Settings** — six languages (EN/PT/ES/FR/DE/NL), light/dark/system theme, favourite leagues,
   API configuration, ad consent and local-data reset.
 - **Responsive** — bottom navigation on phones, sidebar on desktop, safe-area aware, installable
@@ -198,9 +200,9 @@ The static build contains no API key and no upstream API hostname. For local
 development, the Vite dev proxy injects `GOLEMETRY_API_KEY` in Node, so the
 browser still never sees it.
 
-The optional LAN preview uses `scripts/deploy.sh` + a small Node BFF on the
-Gitea host (`/api` → `127.0.0.1:8097`), with the key in a root-only
-`/etc/golemetry-web/api.env`.
+There is no longer a local/LAN deployment: the site is served only from S3 +
+CloudFront. The legacy `scripts/deploy.sh` and Node BFF were removed on
+2026-12-11 so nothing is served from the Gitea host.
 
 ### Anonymous identity (phase 1)
 
