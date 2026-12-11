@@ -4,7 +4,6 @@ import MatchesView from '@/views/MatchesView.vue'
 import MatchView from '@/views/MatchView.vue'
 import Top5View from '@/views/Top5View.vue'
 import AiView from '@/views/AiView.vue'
-import BetsView from '@/views/BetsView.vue'
 import RobotView from '@/views/RobotView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import AuthCallbackView from '@/views/AuthCallbackView.vue'
@@ -18,7 +17,6 @@ const router = createRouter({
     { path: '/match/:id', name: 'match', component: MatchView },
     { path: '/top5', name: 'top5', component: Top5View },
     { path: '/ai', name: 'ai', component: AiView },
-    { path: '/bets', name: 'bets', component: BetsView },
     { path: '/robot', name: 'robot', component: RobotView },
     { path: '/settings', name: 'settings', component: SettingsView },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView },

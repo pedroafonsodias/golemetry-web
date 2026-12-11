@@ -17,9 +17,6 @@ and desktops.
 - **AI Bets** — singles and 2/3/4-fold accumulators, risk/market/sort filters, a custom
   accumulator builder (2–10 legs, combined odds, AI probability and edge) and an assistant that
   answers "safest for odds of 2", "best value" or "3-leg combo".
-- **Bets** — balance, profit, money in play, win rate and ROI; registered singles/accumulators
-  settle automatically from results (or manually), plus a flat-stake simulator for the daily
-  Top 5, AI accumulators or a custom strategy.
 - **Robot** — the backend-decided compounding bankroll: full history, start value/date,
   per-day record with the same green/red dots as Top 5, and expandable days showing every bet.
 - **Settings** — six languages (EN/PT/ES/FR/DE/NL), light/dark/system theme, favourite leagues,
