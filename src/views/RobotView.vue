@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, ChevronUp, RefreshCw } from '@lucide/vue'
 import { getBotLedger } from '@/api/client'
+import LockedCard from '@/components/LockedCard.vue'
+import { openReward, unlockedToday } from '@/lib/unlock'
 import type { BotStrategy, BotStrategyBet } from '@/api/types'
 import { buildRobotLedger, type RobotBet } from '@/lib/robot'
 import { fmtMoney, fmtOdds, fmtSignedMoney, formatDate, todayIso } from '@/lib/format'
@@ -109,7 +111,13 @@ async function load() {
   }
 }
 
-onMounted(load)
+watch(
+  unlockedToday,
+  (unlocked) => {
+    if (unlocked && !strategy.value && !loading.value) void load()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -125,6 +133,15 @@ onMounted(load)
       </button>
     </header>
 
+    <LockedCard
+      v-if="!unlockedToday"
+      :title="t('unlock.robotTitle')"
+      :message="t('unlock.robotMessage')"
+      :button="t('unlock.button')"
+      @unlock="openReward"
+    />
+
+    <template v-if="unlockedToday">
     <section class="card grid gap-3 p-3 sm:grid-cols-2">
       <label class="flex flex-col gap-1 text-xs font-semibold">
         {{ t('robot.startValue') }}
@@ -238,5 +255,6 @@ onMounted(load)
     </section>
 
     <p class="text-[10px] muted">{{ t('robot.note') }}</p>
+    </template>
   </div>
 </template>
