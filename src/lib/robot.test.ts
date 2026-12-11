@@ -55,6 +55,21 @@ describe('buildRobotLedger', () => {
     expect(ledger.finalBalance).toBeCloseTo(1015, 2)
   })
 
+  it('reduces the next day stake by the money still in play', () => {
+    const ledger = buildRobotLedger(
+      strategy({
+        '2026-12-01': [{ odds: 2, outcome: 'PENDING' }],
+        '2026-12-02': [{ odds: 2, outcome: 'WON' }],
+      }),
+      1000,
+      '2026-12-01',
+      '2026-12-02',
+    )
+    // Day 1: 15.00 in play. Day 2 stakes 1.5% of 985.00 and wins it.
+    expect(ledger.days[1].bets[0].stake).toBeCloseTo(14.77, 2)
+    expect(ledger.finalBalance).toBeCloseTo(1014.77, 2)
+  })
+
   it('leaves pending bets out of the profit but counts them', () => {
     const ledger = buildRobotLedger(
       strategy({ '2026-12-01': [{ odds: 2, outcome: 'PENDING' }] }),

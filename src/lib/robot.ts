@@ -75,40 +75,50 @@ export function buildRobotLedger(
     .filter(([date]) => date >= startDate && date <= today)
     .sort((a, b) => a[0].localeCompare(b[0]))
 
-  let balance = startValue
+  // The Android app replays a canonical 1,000-unit bankroll and scales the
+  // displayed money at the end. Keeping the same units makes both clients show
+  // identical values: a start value only rescales, it never changes a stake.
+  const units = 1000
+  let balance = units
+  let pending = 0
   const days: RobotDay[] = []
   let bets = 0
   let wins = 0
   let settled = 0
 
   for (const [date, rows] of entries) {
-    const available = balance
+    const available = Math.max(balance - pending, 0)
     const dayBets: RobotBet[] = []
     let dayStake = 0
+    let dayProfit = 0
     let won = 0
     let lost = 0
-    let pending = 0
+    let pendingCount = 0
     let voided = 0
 
     for (const row of rows) {
-      const isVoid = row.outcome === 'VOID'
-      const stake = isVoid ? 0 : Math.round(available * stakePct * 100) / 100
-      const profit = Math.round(profitOf(row, stake) * 100) / 100
-      balance += profit
+      const stake = row.outcome === 'VOID' ? 0 : Math.round(available * stakePct * 100) / 100
+      let profit = 0
       bets += 1
       if (row.outcome === 'WON') {
+        profit = stake * (row.odds - 1)
+        balance += profit
         won += 1
         wins += 1
         settled += 1
       } else if (row.outcome === 'LOST') {
+        profit = -stake
+        balance += profit
         lost += 1
         settled += 1
       } else if (row.outcome === 'PENDING') {
-        pending += 1
+        pending += stake
+        pendingCount += 1
       } else {
         voided += 1
       }
       dayStake += stake
+      dayProfit += profit
       dayBets.push({
         odds: row.odds,
         outcome: row.outcome,
@@ -123,23 +133,35 @@ export function buildRobotLedger(
     days.push({
       date,
       bets: dayBets,
-      stake: Math.round(dayStake * 100) / 100,
-      profit: Math.round(dayBets.reduce((sum, bet) => sum + bet.profit, 0) * 100) / 100,
-      balance: Math.round(balance * 100) / 100,
+      stake: dayStake,
+      profit: dayProfit,
+      balance,
       won,
       lost,
-      pending,
+      pending: pendingCount,
       void: voided,
     })
   }
 
-  const finalBalance = Math.round(balance * 100) / 100
-  const profit = Math.round((finalBalance - startValue) * 100) / 100
+  // One scale for every displayed number, exactly like the app's ledger.
+  const scale = startValue > 0 ? startValue / units : 0
+  const scaledDays = days.map((day) => ({
+    ...day,
+    bets: day.bets.map((bet) => ({
+      ...bet,
+      stake: bet.stake * scale,
+      profit: bet.profit * scale,
+    })),
+    stake: day.stake * scale,
+    profit: day.profit * scale,
+    balance: day.balance * scale,
+  }))
+
   return {
-    days,
-    finalBalance,
-    profit,
-    roi: startValue > 0 ? (profit / startValue) * 100 : 0,
+    days: scaledDays,
+    finalBalance: balance * scale,
+    profit: (balance - units) * scale,
+    roi: startValue > 0 ? ((balance / units - 1) * 100) : 0,
     bets,
     wins,
     settled,
