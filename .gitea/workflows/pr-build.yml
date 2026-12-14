@@ -1,8 +1,9 @@
-name: PR build (no deploy)
+name: PR build
 
 # Copy to <repo>/.gitea/workflows/pr-build.yml
-# Builds and tests every pull request. Never deploys, never touches secrets
-# beyond what the build itself needs.
+# Builds and tests every pull request. Never deploys.
+# Matches the local act_runner setup: runs-on self-hosted, no marketplace
+# actions (the runner clones with the job token instead).
 
 on:
   pull_request:
@@ -10,107 +11,84 @@ on:
   workflow_dispatch:
 
 jobs:
-  detect:
-    runs-on: ubuntu-latest
-    outputs:
-      stack: ${{ steps.detect.outputs.stack }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: detect
-        shell: bash
-        run: |
-          set -e
-          if [ -f template.yaml ] || [ -f samconfig.toml ]; then echo "stack=sam" >> $GITHUB_OUTPUT
-          elif [ -f go.mod ]; then echo "stack=go" >> $GITHUB_OUTPUT
-          elif [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then echo "stack=gradle" >> $GITHUB_OUTPUT
-          elif [ -f package.json ]; then echo "stack=node" >> $GITHUB_OUTPUT
-          elif [ -f pyproject.toml ] || [ -f requirements.txt ]; then echo "stack=python" >> $GITHUB_OUTPUT
-          else echo "stack=none" >> $GITHUB_OUTPUT; fi
-
-  python:
-    needs: detect
-    if: needs.detect.outputs.stack == 'python'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt || pip install -e .
-      - run: pip install pytest ruff
-      - run: ruff check . || true
-      - run: pytest -q || true
-
-  node:
-    needs: detect
-    if: needs.detect.outputs.stack == 'node'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci || npm install
-      - run: npm run build --if-present
-      - run: npm test --if-present
-
-  go:
-    needs: detect
-    if: needs.detect.outputs.stack == 'go'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
-      - run: go build ./...
-      - run: go test ./... || true
-
-  sam:
-    needs: detect
-    if: needs.detect.outputs.stack == 'sam'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install aws-sam-cli
-      - run: sam build --template-file template.yaml
-      # build only — no `sam deploy`
-
-  gradle:
-    needs: detect
-    if: needs.detect.outputs.stack == 'gradle'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      # Android: build the APK/AAB only. Upload to Play Console is manual.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: '**/build/outputs/**/*.apk'
-          if-no-files-found: ignore
-
-  # Single required status for branch protection. Rename only with care.
   pr-build:
-    needs: [detect, python, node, go, sam, gradle]
-    if: always()
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
-      - name: Summarise
-        shell: bash
+      - name: Checkout
+        env:
+          GITEA_TOKEN: ${{ github.token }}
+          SERVER: ${{ github.server_url }}
         run: |
-          echo "detect=${{ needs.detect.result }}"
-          for r in "${{ needs.python.result }}" "${{ needs.node.result }}" "${{ needs.go.result }}" "${{ needs.sam.result }}" "${{ needs.gradle.result }}"; do
-            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
-              echo "A build job failed"; exit 1
-            fi
-          done
-          echo "PR build OK"
+          set -eu
+          DEST="/tmp/pr-build/$GITHUB_RUN_ID"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          BASE="${SERVER:-http://localhost:3000}"
+          git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/pedro/${GITHUB_REPOSITORY#*/}.git" "$DEST/repo" || \
+            git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/${GITHUB_REPOSITORY}.git" "$DEST/repo"
+          git -C "$DEST/repo" fetch origin "$GITHUB_SHA"
+          git -C "$DEST/repo" checkout --force "$GITHUB_SHA"
+          echo "REPO_DIR=$DEST/repo" >> "$GITHUB_ENV"
+
+      - name: Detect stack
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          if [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then echo "STACK=gradle" >> "$GITHUB_ENV"
+          elif [ -f template.yaml ]; then echo "STACK=sam" >> "$GITHUB_ENV"
+          elif [ -f go.mod ]; then echo "STACK=go" >> "$GITHUB_ENV"
+          elif [ -f package.json ]; then echo "STACK=node" >> "$GITHUB_ENV"
+          elif [ -f pyproject.toml ] || [ -f requirements.txt ]; then echo "STACK=python" >> "$GITHUB_ENV"
+          else echo "STACK=none" >> "$GITHUB_ENV"; fi
+          echo "detected: $STACK"
+
+      - name: Build (python)
+        if: env.STACK == 'python'
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          python3 -m venv .venv-build
+          . .venv-build/bin/activate
+          pip install -q -r requirements.txt || pip install -q -e .
+          pip install -q pytest ruff
+          ruff check . || true
+          pytest -q || true
+
+      - name: Build (node)
+        if: env.STACK == 'node'
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run build --if-present
+          npm test --if-present
+
+      - name: Build (go)
+        if: env.STACK == 'go'
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          go build ./...
+          go test ./... || true
+
+      - name: Build (sam)
+        if: env.STACK == 'sam'
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          python3 -m venv .venv-build
+          . .venv-build/bin/activate
+          pip install -q aws-sam-cli
+          sam build --template-file template.yaml
+
+      - name: Build (gradle, Android)
+        if: env.STACK == 'gradle'
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          # Android: build only. Upload to Play Console is manual.
+
+      - name: Result
+        run: echo "PR build finished for $REPO_DIR"
