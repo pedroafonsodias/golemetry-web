@@ -1,0 +1,87 @@
+name: Deploy on merge
+
+# Deploys only after a merge/push to the default branch. Never on PRs.
+# Android repos stop at build — Play Console stays manual.
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        env:
+          GITEA_TOKEN: ${{ github.token }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -eu
+          DEST="/tmp/deploy/$GITHUB_RUN_ID"
+          rm -rf "$DEST"; mkdir -p "$DEST"
+          BASE="${SERVER:-http://localhost:3000}"
+          git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/${GITHUB_REPOSITORY}.git" "$DEST/repo"
+          git -C "$DEST/repo" checkout --force "$GITHUB_SHA"
+          echo "REPO_DIR=$DEST/repo" >> "$GITHUB_ENV"
+
+      - name: Detect stack
+        id: detect
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          if [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then s=android
+          elif [ -f template.yaml ]; then s=sam
+          elif [ -f package.json ]; then s=node
+          elif [ -f go.mod ]; then s=go
+          else s=none; fi
+          echo "stack=$s" >> "$GITHUB_OUTPUT"
+
+      - name: Android (build only)
+        if: steps.detect.outputs.stack == 'android'
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon || ./gradlew assembleDebug --no-daemon
+          echo "Android build done. Upload to Play Console is manual."
+
+      - name: Deploy (sam)
+        if: steps.detect.outputs.stack == 'sam'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          python3 -m venv .venv-deploy
+          . .venv-deploy/bin/activate
+          pip install -q aws-sam-cli
+          sam build --template-file template.yaml
+          sam deploy --no-confirm-changeset --no-fail-on-empty-changeset
+
+      - name: Deploy (node)
+        if: steps.detect.outputs.stack == 'node'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run build --if-present
+          npm run deploy --if-present
+
+      - name: Deploy (go)
+        if: steps.detect.outputs.stack == 'go'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -eu
+          cd "$REPO_DIR"
+          go build ./...
+          make deploy --if-present || echo "no deploy target"
