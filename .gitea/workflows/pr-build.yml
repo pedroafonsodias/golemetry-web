@@ -98,3 +98,7 @@ jobs:
 
       - name: Result
         run: echo "PR build finished for $REPO_DIR"
+
+      - name: Cleanup workspace
+        if: always()
+        run: rm -rf "/tmp/pr-build/$GITHUB_RUN_ID" || true
