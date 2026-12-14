@@ -22,9 +22,21 @@ jobs:
           RENOVATE_ONBOARDING: 'false'
           RENOVATE_REQUIRE_CONFIG: 'optional'
           RENOVATE_GIT_AUTHOR: 'Renovate Bot <renovate@nexumbra.eu>'
-          RENOVATE_CONFIG: '{"prConcurrentLimit":5,"prHourlyLimit":2,"rangeStrategy":"bump","separateMinorPatch":true,"separateMajorMinor":true,"osvVulnerabilityAlerts":true,"platformAutomerge":true,"automerge":true,"automergeType":"pr","automergeStrategy":"squash","labels":["dependencies"],"packageRules":[{"matchUpdateTypes":["major"],"automerge":false},{"matchUpdateTypes":["patch","pin","digest"],"groupName":"patch updates","automerge":true},{"matchCategories":["security"],"schedule":["at any time"],"automerge":true}]}'
+          RENOVATE_CONFIG: '{"prConcurrentLimit":2,"prHourlyLimit":1,"branchConcurrentLimit":10,"rangeStrategy":"bump","separateMinorPatch":false,"separateMajorMinor":true,"osvVulnerabilityAlerts":true,"platformAutomerge":true,"automerge":true,"automergeType":"pr","automergeStrategy":"squash","labels":["dependencies"],"postUpdateOptions":["gomodTidy","npmDedupe"],"packageRules":[{"matchUpdateTypes":["major"],"groupName":"major updates","automerge":false},{"matchUpdateTypes":["minor","patch","pin","digest"],"groupName":"dependencies (non-major)","automerge":true},{"matchCategories":["security"],"matchUpdateTypes":["minor","patch","pin","digest"],"groupName":"security updates","schedule":["at any time"],"automerge":true}]}'
           LOG_LEVEL: info
         run: |
           set -eu
-          if ! command -v node >/dev/null; then echo "node missing on runner"; exit 1; fi
-          npx --yes renovate@latest
+          # The runner ships Node 22, but current Renovate needs Node 24
+          # (RegExp.escape). Run it in a pinned Node 24 container instead of
+          # depending on the runner's toolchain.
+          if ! command -v docker >/dev/null; then echo "docker missing on runner"; exit 1; fi
+          ENVARGS=""
+          for name in $(env | grep -E '^(RENOVATE_|LOG_LEVEL)' | cut -d= -f1); do
+            ENVARGS="$ENVARGS -e $name"
+          done
+          # The official image bundles Node 24 plus the Go/Python toolchains
+          # that postUpdateOptions (gomodTidy etc.) shells out to.
+          # shellcheck disable=SC2086
+          docker run --rm --network host $ENVARGS \
+            -e RENOVATE_CACHE_DIR=/tmp/renovate-cache \
+            renovate/renovate:latest
