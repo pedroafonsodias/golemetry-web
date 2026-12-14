@@ -24,26 +24,27 @@ jobs:
           rm -rf "$DEST"
           mkdir -p "$DEST"
           BASE="${SERVER:-http://localhost:3000}"
-          git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/pedro/${GITHUB_REPOSITORY#*/}.git" "$DEST/repo" || \
-            git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/${GITHUB_REPOSITORY}.git" "$DEST/repo"
+          git clone "http://oauth2:${GITEA_TOKEN}@${BASE#http://}/${GITHUB_REPOSITORY}.git" "$DEST/repo"
           git -C "$DEST/repo" fetch origin "$GITHUB_SHA"
           git -C "$DEST/repo" checkout --force "$GITHUB_SHA"
           echo "REPO_DIR=$DEST/repo" >> "$GITHUB_ENV"
 
       - name: Detect stack
+        id: detect
         run: |
           set -eu
           cd "$REPO_DIR"
-          if [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then echo "STACK=gradle" >> "$GITHUB_ENV"
-          elif [ -f template.yaml ]; then echo "STACK=sam" >> "$GITHUB_ENV"
-          elif [ -f go.mod ]; then echo "STACK=go" >> "$GITHUB_ENV"
-          elif [ -f package.json ]; then echo "STACK=node" >> "$GITHUB_ENV"
-          elif [ -f pyproject.toml ] || [ -f requirements.txt ]; then echo "STACK=python" >> "$GITHUB_ENV"
-          else echo "STACK=none" >> "$GITHUB_ENV"; fi
-          echo "detected: $STACK"
+          if [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then s=gradle
+          elif [ -f template.yaml ]; then s=sam
+          elif [ -f go.mod ]; then s=go
+          elif [ -f package.json ]; then s=node
+          elif [ -f pyproject.toml ] || [ -f requirements.txt ]; then s=python
+          else s=none; fi
+          echo "stack=$s" >> "$GITHUB_OUTPUT"
+          echo "detected: $s"
 
       - name: Build (python)
-        if: env.STACK == 'python'
+        if: steps.detect.outputs.stack == 'python'
         run: |
           set -eu
           cd "$REPO_DIR"
@@ -55,7 +56,7 @@ jobs:
           pytest -q || true
 
       - name: Build (node)
-        if: env.STACK == 'node'
+        if: steps.detect.outputs.stack == 'node'
         run: |
           set -eu
           cd "$REPO_DIR"
@@ -64,7 +65,7 @@ jobs:
           npm test --if-present
 
       - name: Build (go)
-        if: env.STACK == 'go'
+        if: steps.detect.outputs.stack == 'go'
         run: |
           set -eu
           cd "$REPO_DIR"
@@ -72,7 +73,7 @@ jobs:
           go test ./... || true
 
       - name: Build (sam)
-        if: env.STACK == 'sam'
+        if: steps.detect.outputs.stack == 'sam'
         run: |
           set -eu
           cd "$REPO_DIR"
@@ -82,7 +83,7 @@ jobs:
           sam build --template-file template.yaml
 
       - name: Build (gradle, Android)
-        if: env.STACK == 'gradle'
+        if: steps.detect.outputs.stack == 'gradle'
         run: |
           set -eu
           cd "$REPO_DIR"
