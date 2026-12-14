@@ -85,3 +85,7 @@ jobs:
           cd "$REPO_DIR"
           go build ./...
           make deploy --if-present || echo "no deploy target"
+
+      - name: Cleanup workspace
+        if: always()
+        run: rm -rf "/tmp/deploy/$GITHUB_RUN_ID" || true
