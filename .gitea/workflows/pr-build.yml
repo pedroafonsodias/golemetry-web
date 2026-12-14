@@ -1,5 +1,9 @@
 name: PR build
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # Copy to <repo>/.gitea/workflows/pr-build.yml
 # Builds and tests every pull request. Never deploys.
 # Matches the local act_runner setup: runs-on self-hosted, no marketplace
