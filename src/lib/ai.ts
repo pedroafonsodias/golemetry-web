@@ -1,5 +1,5 @@
 import type { BetOutcome, Prediction } from '@/api/types'
-import { finalScore, isVoid } from './model'
+import { finalScore, isVoid, matchStateOf } from './model'
 
 export interface AiBetRow {
   prediction: Prediction
@@ -146,9 +146,24 @@ export function settleBet(prediction: Prediction, type?: string | null): BetOutc
   const market = type?.trim().toUpperCase()
   if (!market) return 'PENDING'
   const score = finalScore(prediction)
-  const outcome = prediction.actualOutcome?.trim().toUpperCase()
+  const rawOutcome = prediction.actualOutcome?.trim().toUpperCase()
+  const outcome = rawOutcome && rawOutcome !== 'NONE' ? rawOutcome : undefined
 
-  if (!outcome && isVoid(prediction)) return 'VOID'
+  if (isVoid(prediction)) return 'VOID'
+  const state = matchStateOf(prediction)
+  if (state === 'suspended' || state === 'scheduled' || state === 'live') return 'PENDING'
+  if (state === 'unknown' && (prediction.matchState?.trim() || prediction.matchStatus?.trim())) {
+    return 'PENDING'
+  }
+
+  if (state === 'awarded') {
+    if (!outcome) return 'PENDING'
+    if (market === 'HOME_WIN' || market === 'AWAY_WIN' || market === 'DRAW') {
+      return outcome === market ? 'WON' : 'LOST'
+    }
+    if (['OVER_2.5', 'UNDER_2.5', 'BTTS_YES', 'BTTS_NO'].includes(market)) return 'VOID'
+    return 'PENDING'
+  }
 
   const won = (() => {
     switch (market) {

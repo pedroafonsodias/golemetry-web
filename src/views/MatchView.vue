@@ -14,6 +14,7 @@ import {
   hasFinished,
   hasPublicPrediction,
   isPredictionCorrect,
+  matchStateOf,
   marketOdds,
   predictionLabel,
   probabilityFor,
@@ -163,7 +164,10 @@ watch(
               <span class="line-clamp-2 text-sm font-bold leading-tight">{{ prediction.homeTeam }}</span>
             </div>
             <div class="shrink-0 px-1">
-              <p v-if="hasFinished(prediction)" class="text-2xl font-black tabular">
+              <p
+                v-if="hasFinished(prediction) && matchStateOf(prediction) !== 'awarded'"
+                class="text-2xl font-black tabular"
+              >
                 {{ prediction.homeGoals ?? prediction.homeScore ?? '–' }} - {{ prediction.awayGoals ?? prediction.awayScore ?? '–' }}
               </p>
               <p v-else class="text-lg font-black muted">vs</p>

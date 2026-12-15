@@ -3,8 +3,12 @@ import type { Prediction } from '@/api/types'
 import {
   accuracyOf,
   hasFinished,
+  hasStarted,
   hasPublicPrediction,
   isPredictionCorrect,
+  isVoid,
+  displayMatchState,
+  matchStateOf,
   top5Record,
 } from './model'
 import {
@@ -62,6 +66,153 @@ describe('prediction model', () => {
     })
     expect(hasFinished(pending)).toBe(false)
     expect(isPredictionCorrect(pending)).toBeNull()
+  })
+
+  it('normalizes postponed, cancelled and abandoned spellings', () => {
+    for (const status of ['PST', 'POSTP', 'POSTPONED']) {
+      const p = pred({ matchStatus: status, actualOutcome: '', homeGoals: undefined, awayGoals: undefined })
+      expect(matchStateOf(p)).toBe('postponed')
+      expect(isVoid(p)).toBe(true)
+      expect(hasFinished(p)).toBe(false)
+    }
+    for (const status of ['CANC', 'CANCELLED', 'CANCELED']) {
+      expect(matchStateOf(pred({ matchStatus: status }))).toBe('cancelled')
+    }
+    for (const status of ['ABD', 'ABAND.', 'ABANDONED']) {
+      const p = pred({ matchStatus: status })
+      expect(matchStateOf(p)).toBe('abandoned')
+      expect(isVoid(p)).toBe(true)
+    }
+  })
+
+  it('treats awarded matches as finished and prefers the API state', () => {
+    const awarded = pred({ matchStatus: 'AWD', actualOutcome: '', homeGoals: 2, awayGoals: 1 })
+    expect(matchStateOf(awarded)).toBe('awarded')
+    expect(hasFinished(awarded)).toBe(true)
+    expect(isVoid(awarded)).toBe(false)
+
+    const canonical = pred({ matchStatus: 'FT', matchState: 'cancelled' })
+    expect(matchStateOf(canonical)).toBe('cancelled')
+    expect(isVoid(canonical)).toBe(true)
+  })
+
+  it('falls through a canonical unknown state to the provider status', () => {
+    const p = pred({ matchState: 'unknown', matchStatus: 'FT' })
+    expect(matchStateOf(p)).toBe('finished')
+    expect(hasFinished(p)).toBe(true)
+
+    const legacy = pred({
+      matchState: 'unknown',
+      matchStatus: undefined,
+      actualOutcome: '',
+      homeGoals: undefined,
+      awayGoals: undefined,
+      date: '2020-01-01',
+    })
+    expect(hasFinished(legacy)).toBe(true)
+  })
+
+  it('ignores stale results on void fixtures', () => {
+    const p = pred({ matchStatus: 'CANC', actualOutcome: 'HOME_WIN', homeGoals: 2, awayGoals: 0 })
+    expect(isVoid(p)).toBe(true)
+    expect(hasFinished(p)).toBe(false)
+    expect(isPredictionCorrect(p)).toBeNull()
+    expect(settleBet(p, 'HOME_WIN')).toBe('VOID')
+  })
+
+  it('settles awarded matches from the award outcome, not a placeholder score', () => {
+    const p = pred({
+      matchStatus: 'AWD',
+      actualOutcome: 'AWAY_WIN',
+      homeGoals: 0,
+      awayGoals: 0,
+    })
+    expect(settleBet(p, 'AWAY_WIN')).toBe('WON')
+    expect(settleBet(p, 'HOME_WIN')).toBe('LOST')
+    expect(settleBet(p, 'OVER_2.5')).toBe('VOID')
+  })
+
+  it('treats NONE as no outcome for awarded matches', () => {
+    const p = pred({ matchStatus: 'AWD', actualOutcome: 'NONE', homeGoals: 0, awayGoals: 0 })
+    expect(settleBet(p, 'HOME_WIN')).toBe('PENDING')
+    expect(isPredictionCorrect(p)).toBeNull()
+  })
+
+  it('does not infer a result from placeholder scores on unawarded outcomes', () => {
+    const p = pred({ matchStatus: 'AWD', actualOutcome: '', homeGoals: 0, awayGoals: 0 })
+    expect(isPredictionCorrect(p)).toBeNull()
+  })
+
+  it('ignores a stale outcome while the canonical state is scheduled or live', () => {
+    const scheduled = pred({
+      matchState: 'scheduled',
+      matchStatus: 'NS',
+      actualOutcome: 'HOME_WIN',
+      homeGoals: 2,
+      awayGoals: 0,
+    })
+    expect(hasFinished(scheduled)).toBe(false)
+    expect(hasStarted(scheduled)).toBe(false)
+    expect(isPredictionCorrect(scheduled)).toBeNull()
+
+    const live = pred({ matchState: 'live', matchStatus: '2H', actualOutcome: 'HOME_WIN' })
+    expect(hasFinished(live)).toBe(false)
+    expect(hasStarted(live)).toBe(true)
+    expect(isPredictionCorrect(live)).toBeNull()
+  })
+
+  it('does not trust stale outcomes for unknown provider codes or suspended matches', () => {
+    const unknown = pred({
+      matchStatus: 'DELAYED',
+      actualOutcome: 'HOME_WIN',
+      homeGoals: 2,
+      awayGoals: 0,
+    })
+    expect(hasFinished(unknown)).toBe(false)
+    expect(hasStarted(unknown)).toBe(false)
+    expect(isPredictionCorrect(unknown)).toBeNull()
+    expect(displayMatchState(unknown)).toBe('scheduled')
+
+    const suspended = pred({ matchStatus: 'SUSP', actualOutcome: 'HOME_WIN' })
+    expect(matchStateOf(suspended)).toBe('suspended')
+    expect(hasFinished(suspended)).toBe(false)
+    expect(settleBet(suspended, 'HOME_WIN')).toBe('PENDING')
+    expect(displayMatchState(suspended)).toBe('suspended')
+  })
+
+  it('keeps scheduled, live and unknown-provider bets pending despite stale outcomes', () => {
+    const live = pred({ matchState: 'live', matchStatus: '2H', actualOutcome: 'HOME_WIN' })
+    const scheduled = pred({ matchStatus: 'NS', actualOutcome: 'HOME_WIN' })
+    const unknown = pred({ matchStatus: 'DELAYED', actualOutcome: 'HOME_WIN' })
+    for (const p of [live, scheduled, unknown]) {
+      expect(settleBet(p, 'HOME_WIN')).toBe('PENDING')
+    }
+  })
+
+  it('does not use the kickoff clock for an unrecognised provider status', () => {
+    const p = pred({
+      matchStatus: 'DELAYED',
+      actualOutcome: '',
+      homeGoals: 2,
+      awayGoals: 0,
+      date: '2020-01-01',
+    })
+    expect(hasFinished(p)).toBe(false)
+    expect(hasStarted(p)).toBe(false)
+    expect(displayMatchState(p)).toBe('scheduled')
+  })
+
+  it('keeps the legacy time fallback when no status is present', () => {
+    const p = pred({
+      matchStatus: undefined,
+      matchState: undefined,
+      actualOutcome: '',
+      homeGoals: undefined,
+      awayGoals: undefined,
+      date: '2020-01-01',
+    })
+    expect(hasFinished(p)).toBe(true)
+    expect(displayMatchState(p)).toBe('finished')
   })
 
   it('applies the 50% public floor to accuracy', () => {

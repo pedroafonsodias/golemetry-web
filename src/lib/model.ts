@@ -30,24 +30,77 @@ const LIVE_STATUSES = new Set([
   'LIVE',
   'IN_PLAY',
   'IN-PLAY',
-  'SUSP',
   'INT',
 ])
 
 const VOID_STATUSES = new Set([
   'PST',
   'POSTP',
+  'POSTP.',
   'POSTPONED',
   'CANC',
   'CANCELLED',
   'CANCELED',
   'ABD',
+  'ABAND.',
   'ABANDONED',
+])
+
+export type MatchState =
+  | 'scheduled'
+  | 'live'
+  | 'finished'
+  | 'postponed'
+  | 'cancelled'
+  | 'abandoned'
+  | 'suspended'
+  | 'awarded'
+  | 'unknown'
+
+const CANONICAL_STATES = new Set<MatchState>([
+  'scheduled',
+  'live',
+  'finished',
+  'postponed',
+  'cancelled',
+  'abandoned',
+  'suspended',
+  'awarded',
+  'unknown',
 ])
 
 function statusCode(p: Prediction): string | null {
   const value = p.matchStatus?.trim().toUpperCase()
   return value ? value : null
+}
+
+function hasProviderStatus(p: Prediction): boolean {
+  const canonical = p.matchState?.trim().toLowerCase()
+  const hasCanonical = !!canonical && canonical !== 'unknown'
+  return hasCanonical || !!p.matchStatus?.trim()
+}
+
+/** Map every provider spelling onto the state the UI renders. */
+export function matchStateOf(p: Prediction): MatchState {
+  const rawCanonical = p.matchState?.trim().toLowerCase()
+  const canonical = rawCanonical === 'canceled' ? 'cancelled' : rawCanonical
+  if (canonical && canonical !== 'unknown' && CANONICAL_STATES.has(canonical as MatchState)) {
+    return canonical as MatchState
+  }
+
+  const status = statusCode(p)
+  if (!status) return 'unknown'
+  if (status === 'SUSP' || status === 'SUSP.' || status === 'SUSPENDED') return 'suspended'
+  if (VOID_STATUSES.has(status)) {
+    if (status === 'PST' || status.startsWith('POSTP')) return 'postponed'
+    if (status.startsWith('CANC')) return 'cancelled'
+    return 'abandoned'
+  }
+  if (status === 'AWD' || status === 'AWARDED') return 'awarded'
+  if (FINISHED_STATUSES.has(status)) return 'finished'
+  if (LIVE_STATUSES.has(status)) return 'live'
+  if (['NS', 'TBD', 'SCHEDULED', 'NOT STARTED', 'TIMED'].includes(status)) return 'scheduled'
+  return 'unknown'
 }
 
 function hasResult(p: Prediction): boolean {
@@ -70,22 +123,41 @@ function kickoffInThePast(p: Prediction, extraHours: number): boolean {
 }
 
 export function hasFinished(p: Prediction): boolean {
+  if (isVoid(p)) return false
+  const state = matchStateOf(p)
+  if (state === 'finished' || state === 'awarded') return true
+  if (state === 'scheduled' || state === 'live' || state === 'suspended') return false
+  // Unknown legacy rows with no status may still settle from a stored result
+  // or the kickoff clock. An unrecognised provider code must not.
+  if (hasProviderStatus(p)) return false
   if (hasResult(p)) return true
-  const status = statusCode(p)
-  if (!status) return kickoffInThePast(p, 3)
-  return FINISHED_STATUSES.has(status)
+  return kickoffInThePast(p, 3)
 }
 
 export function hasStarted(p: Prediction): boolean {
+  if (isVoid(p)) return false
+  const state = matchStateOf(p)
+  if (state === 'live' || state === 'suspended' || state === 'finished' || state === 'awarded') {
+    return true
+  }
+  if (state === 'scheduled') return false
+  if (hasProviderStatus(p)) return false
   if (hasResult(p)) return true
-  const status = statusCode(p)
-  if (!status) return kickoffInThePast(p, 0)
-  return FINISHED_STATUSES.has(status) || LIVE_STATUSES.has(status)
+  return kickoffInThePast(p, 0)
 }
 
 export function isVoid(p: Prediction): boolean {
-  const status = statusCode(p)
-  return !!status && VOID_STATUSES.has(status)
+  const state = matchStateOf(p)
+  return state === 'postponed' || state === 'cancelled' || state === 'abandoned'
+}
+
+/** State used by the display chip, including the legacy no-status fallback. */
+export function displayMatchState(p: Prediction): MatchState {
+  const state = matchStateOf(p)
+  if (state !== 'unknown') return state
+  if (hasFinished(p)) return 'finished'
+  if (hasStarted(p)) return 'live'
+  return 'scheduled'
 }
 
 export function finalScore(p: Prediction): [number, number] | null {
@@ -106,9 +178,14 @@ function inferOutcome(p: Prediction): string | null {
 export function isPredictionCorrect(p: Prediction): boolean | null {
   const predicted = p.prediction?.trim()
   if (!predicted) return null
+  if (isVoid(p)) return null
+  const state = matchStateOf(p)
+  if (state === 'scheduled' || state === 'live' || state === 'suspended') return null
+  if (state === 'unknown' && hasProviderStatus(p)) return null
   if (hasResult(p)) {
     return predicted.toUpperCase() === p.actualOutcome!.trim().toUpperCase()
   }
+  if (state === 'awarded') return null
   if (!hasFinished(p)) return null
   const inferred = inferOutcome(p)
   return inferred ? predicted.toUpperCase() === inferred : null

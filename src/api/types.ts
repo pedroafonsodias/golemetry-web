@@ -68,6 +68,7 @@ export interface Prediction {
   status?: string | null
   matchStatus?: string | null
   matchStatusLong?: string | null
+  matchState?: string | null
   generatedAt?: number | null
   ttl?: number | null
   pickCreatedAt?: number | null

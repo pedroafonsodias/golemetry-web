@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Prediction } from '@/api/types'
-import { hasFinished, hasStarted, isVoid } from '@/lib/model'
+import { displayMatchState, kickoffTime } from '@/lib/model'
 import Pill from './Pill.vue'
 
 const props = defineProps<{ prediction: Prediction }>()
 
-const state = computed(() => {
-  if (isVoid(props.prediction)) return 'postponed'
-  if (hasFinished(props.prediction)) return 'finished'
-  if (hasStarted(props.prediction)) return 'live'
-  return 'scheduled'
-})
+const state = computed(() => displayMatchState(props.prediction))
 
 const label = computed(() => {
   if (state.value === 'live') return props.prediction.matchStatusLong || props.prediction.matchStatus || 'Live'
   return ''
 })
+
 </script>
 
 <template>
@@ -26,5 +22,9 @@ const label = computed(() => {
   </Pill>
   <Pill v-else-if="state === 'finished'" variant="neutral">{{ $t('common.finished') }}</Pill>
   <Pill v-else-if="state === 'postponed'" variant="warning">{{ $t('common.postponed') }}</Pill>
-  <span v-else class="text-xs font-semibold muted">{{ props.prediction.datetime?.slice(11, 16) || 'TBD' }}</span>
+  <Pill v-else-if="state === 'cancelled'" variant="danger">{{ $t('common.cancelled') }}</Pill>
+  <Pill v-else-if="state === 'abandoned'" variant="warning">{{ $t('common.abandoned') }}</Pill>
+  <Pill v-else-if="state === 'suspended'" variant="warning">{{ $t('common.suspended') }}</Pill>
+  <Pill v-else-if="state === 'awarded'" variant="neutral">{{ $t('common.awarded') }}</Pill>
+  <span v-else class="text-xs font-semibold muted">{{ kickoffTime(props.prediction) }}</span>
 </template>

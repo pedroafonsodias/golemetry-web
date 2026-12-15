@@ -5,13 +5,13 @@ import type { Prediction } from '@/api/types'
 import {
   hasPublicPrediction,
   isPredictionCorrect,
-  kickoffTime,
   predictionLabel,
   scoreOrXg,
 } from '@/lib/model'
 import CountryFlag from './CountryFlag.vue'
 import LeagueLogo from './LeagueLogo.vue'
 import Pill from './Pill.vue'
+import StatusChip from './StatusChip.vue'
 import TeamLogo from './TeamLogo.vue'
 
 const props = withDefaults(
@@ -68,7 +68,7 @@ const probabilities = computed(() => {
         {{ prediction.league }}
       </span>
       <span v-else class="flex-1" />
-      <span class="text-xs font-bold muted tabular">{{ kickoffTime(prediction) }}</span>
+      <StatusChip :prediction="prediction" />
     </div>
 
     <div class="mt-2 flex items-center gap-2">

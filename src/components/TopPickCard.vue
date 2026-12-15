@@ -4,12 +4,12 @@ import { Heart } from '@lucide/vue'
 import type { Prediction } from '@/api/types'
 import {
   isPredictionCorrect,
-  kickoffTime,
   predictionLabel,
   scoreOrXg,
 } from '@/lib/model'
 import CountryFlag from './CountryFlag.vue'
 import Pill from './Pill.vue'
+import StatusChip from './StatusChip.vue'
 import TeamLogo from './TeamLogo.vue'
 
 const props = defineProps<{
@@ -51,9 +51,7 @@ const confidence = computed(() =>
       <span class="min-w-0 flex-1 truncate text-[11px] muted">
         {{ prediction.league }}
       </span>
-      <span class="text-[11px] font-bold muted tabular">
-        {{ kickoffTime(prediction) }}
-      </span>
+      <StatusChip :prediction="prediction" />
     </div>
 
     <div class="mt-2 flex items-center gap-2">
