@@ -118,28 +118,29 @@ is capped at 200 KB and kept in `GolemetryUserData`.
 
 ## Advertising
 
-**AdMob is mobile-only** — it cannot render on the web. The web build therefore supports Google
-AdSense / Ad Manager, while the AdMob unit IDs stay in `src/config/ads.ts` as placeholders so both
-clients can later be wired to the same account.
+**AdMob is mobile-only** — it cannot render on the web. The web build is provider-agnostic and
+defaults to **Ezoic**, while AdSense/Ad Manager and a generic script provider remain supported.
+The AdMob unit IDs stay in `src/config/ads.ts` as placeholders so both clients can point at the
+same publisher account.
 
-### Web (AdSense Auto ads)
+### Web ads (Ezoic / provider-agnostic)
 
-- The production build enables **Google Auto ads** with the real publisher
-  `ca-pub-4469564826374044`. The exact AdSense script
-  (`pagead2.googlesyndication.com/.../adsbygoogle.js?client=...`) is injected by
-  `AutoAds.vue` **after the visitor accepts** the consent banner; it is not requested before
-  consent, when ads are disabled, or when ads are removed.
-- Auto ads place themselves; the manual `<ins>` slots are disabled while `ADS.autoAds` is true.
-  Set `autoAds: false` in `src/config/ads.ts` to go back to controlled placements, where
-  `VITE_ADSENSE_SLOT` / `VITE_ADSENSE_SLOT_HOME|MATCHES|AI|BETS` are used.
-- Auto ads can appear on any route, including Top 5 (the Android app only shows manual placements
-  on non-Top-5 lists). If that matters, exclude the Top 5 URL in the AdSense dashboard.
-- A labelled dashed placeholder is visible in development, or in production with
+- Web content is always accessible. There is **no rewarded-ad gate** and consent never blocks
+  predictions; AdSense does not allow incentivized ad views and rewarded video remains an AdMob
+  (Android) feature.
+- Configure with `VITE_ADS_ENABLED=true`, `VITE_AD_PROVIDER=ezoic` and the Ezoic integration
+  script URL in `VITE_AD_SCRIPT_URL` (plus `VITE_EZOIC_SITE_ID` when your integration uses it).
+  `src/lib/adProvider.ts` injects the script only after the visitor accepts the consent banner
+  and removes it on Remove-ads or withdrawal. `VITE_AD_PROVIDER=adsense` keeps the old manual
+  `<ins>` slot support; `VITE_AD_PROVIDER=generic` loads any script URL in `VITE_AD_SCRIPT_URL`.
+- `VITE_AD_AUTO_ADS=false` enables manual AdSense slots using
+  `VITE_ADSENSE_SLOT` / `VITE_ADSENSE_SLOT_HOME|MATCHES|AI|BETS`; managed networks such as
+  Ezoic place their own units.
+- The consent banner has explicit Accept and Decline actions; declining hides the banner and
+  loads nothing. A labelled dashed placeholder is visible in development, or with
   `VITE_ADS_SHOW_PLACEHOLDER=true`.
-- `ads.txt` and `app-ads.txt` contain the publisher line and are served with a short cache.
-- **Before personalised ads in the EEA**, replace the simple banner with a Google-certified CMP
-  (Funding Choices / Ad Manager); Auto ads are subject to the same consent rules.
-- `VITE_ADS_ENABLED=false` disables everything; the CI currently sets it to `true`.
+- Update `ads.txt` / `app-ads.txt` with the selected network's seller lines when the account is
+  live. Before personalised ads in the EEA, use a certified CMP as required by the provider.
 
 ### Android (AdMob)
 
@@ -151,23 +152,14 @@ clients can later be wired to the same account.
   consent.
 - “Remove ads” is the Play billing purchase (`golemetry_remove_ads`) on Android; the web sells it through Stripe Checkout with an account login.
 
-### Today unlock gate
+### Content and crawler visibility
 
-Mirroring the Android app, today's content is locked until the visitor watches
-an ad (once per calendar day):
-
-- Home **Today's Top 5**, Matches when the selected date is **today**, the whole
-  **Top 5** tab and the whole **AI** tab show a "Watch Ad to Unlock" card.
-- The modal shows an ad unit and a 5-second timer, then unlocks for the rest of
-  the day (`localStorage` key `golemetry.unlocked.v1`).
-- If ads are disabled or consent is declined, the card unlocks without an ad —
-  the same fallback as the Android app, so the content stays usable.
-- **AdSense has no rewarded format.** The web gate uses the display unit
-  `5554416174` (`ca-pub-4469564826374044`) plus the 5-second timer. The unit is
-  the one from the AdSense dashboard ("Ad golemetry web", auto/full-width). It
-  can be overridden with `VITE_ADSENSE_SLOT_REWARDED` (Gitea secret
-  `GOLEMETRY_ADSENSE_SLOT_REWARDED`). For a true rewarded video, wire Google Ad
-  Manager / a rewarded network instead of the timer.
+- `index.html` contains a static content fallback inside `#app` so non-JS crawlers see real
+  text on the root URL; Vue replaces it on mount.
+- Static content pages live in `public/`: `guide.html`, `faq.html`, `about.html`,
+  `responsible-gambling.html` and `privacy.html`. They are linked from the app footer, the
+  root fallback and `sitemap.xml`, and `scripts/deploy-cdn.sh` uploads them alongside
+  `index.html`.
 - “Remove ads” is sold in both clients: Play Billing on Android, Stripe on the web (with an account link for restore).
 
 ## Deployment (Gitea Actions)
@@ -250,6 +242,6 @@ src/
 
 The web client uses the same API and the same rules: the 50% public-confidence floor, "No
 prediction" rows excluded from accuracy, the canonical TopPredictions history, and AI risk scores.
-The Android Play purchase is replaced on the web by Stripe Checkout with an account login;
-rewarded ads/AdMob cards are replaced by AdSense and the web reward slot. The data model and
+The Android Play purchase is replaced on the web by Stripe Checkout with an account login.
+AdMob rewarded ads remain Android-only; web content is not gated on ads. The data model and
 betting logic are shared.

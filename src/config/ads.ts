@@ -1,20 +1,45 @@
 /**
  * Advertising configuration.
  *
- * AdMob is a mobile-only network: it cannot render inside a web page. The web
- * build uses Google AdSense / Ad Manager, and the AdMob IDs used by the Android
- * app are kept here as placeholders so both clients can be wired to the same ad
- * account later.
+ * The web build is provider-agnostic. Ezoic is the default recommendation for
+ * GoLemetry; AdSense/Ad Manager remains supported for a later re-approval.
+ * AdMob is mobile-only and its IDs stay here only so both clients can point
+ * at the same publisher account.
  *
- * Replace the placeholders when the real IDs exist. Nothing is requested while
- * `enabled` is false.
+ * Nothing is requested while `enabled` is false or the active provider has no
+ * script configured. Consent is always required before any provider script is
+ * injected, and content is never gated on watching or accepting ads.
  */
+export type AdProvider = 'ezoic' | 'adsense' | 'generic'
+
+const configuredProvider = import.meta.env.VITE_AD_PROVIDER || 'ezoic'
+const provider: AdProvider = (['ezoic', 'adsense', 'generic'].includes(configuredProvider)
+  ? configuredProvider
+  : 'ezoic') as AdProvider
+const adsenseClient = import.meta.env.VITE_ADSENSE_CLIENT || ''
+const ezoicSiteId = import.meta.env.VITE_EZOIC_SITE_ID || ''
+const scriptUrl = import.meta.env.VITE_AD_SCRIPT_URL || ''
+
 export const ADS = {
   enabled: import.meta.env.VITE_ADS_ENABLED === 'true',
-  provider: 'adsense' as const,
-  /** Auto ads: Google places the units; no manual <ins> slots are rendered. */
-  autoAds: true,
-  client: import.meta.env.VITE_ADSENSE_CLIENT || 'ca-pub-4469564826374044',
+  provider,
+  /** Auto placements: the network places the units; manual <ins> slots are skipped. */
+  autoAds: import.meta.env.VITE_AD_AUTO_ADS !== 'false',
+  /** AdSense publisher id (used only when provider === 'adsense'). */
+  client: adsenseClient || 'ca-pub-4469564826374044',
+  ezoic: {
+    siteId: ezoicSiteId,
+    /** The integration script URL copied from the Ezoic dashboard. */
+    scriptUrl,
+  },
+  generic: { scriptUrl },
+  /** Whether the selected provider has enough configuration to load. */
+  providerReady:
+    provider === 'adsense'
+      ? Boolean(adsenseClient)
+      : provider === 'ezoic'
+        ? Boolean(scriptUrl)
+        : Boolean(scriptUrl),
   // One fallback slot until the real ad units exist; each placement can be
   // given its own unit without touching the component.
   slots: {

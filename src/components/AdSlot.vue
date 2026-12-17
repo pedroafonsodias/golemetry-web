@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { ADS } from '@/config/ads'
+import { loadAdProviderScript } from '@/lib/adProvider'
 import { settings } from '@/store'
 
 const props = withDefaults(
@@ -15,23 +16,18 @@ const props = withDefaults(
 
 const host = ref<HTMLElement>()
 
-function ensureScript() {
-  if (document.getElementById('golemetry-adsense')) return
-  const script = document.createElement('script')
-  script.id = 'golemetry-adsense'
-  script.async = true
-  script.crossOrigin = 'anonymous'
-  script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADS.client)}`
-  document.head.appendChild(script)
-}
-
 async function render() {
   // Auto ads place themselves; manual <ins> units would duplicate them,
   // unless this slot explicitly asks for a manual unit.
   if (ADS.autoAds && !props.manual) return
-  if (!ADS.enabled || settings.adsRemoved || settings.adsConsent !== 'accepted') return
+  if (!ADS.enabled || !ADS.providerReady || settings.adsRemoved || settings.adsConsent !== 'accepted') {
+    return
+  }
   if (!host.value) return
-  ensureScript()
+  loadAdProviderScript()
+  // Ezoic and managed networks insert their own containers; only AdSense
+  // needs a manual <ins> unit.
+  if (ADS.provider !== 'adsense') return
   host.value.innerHTML = ''
   const ins = document.createElement('ins')
   ins.className = 'adsbygoogle'
@@ -58,12 +54,12 @@ watch(() => settings.adsRemoved, render, { flush: 'post' })
 <template>
   <div v-if="!settings.adsRemoved">
     <div
-      v-if="(manual || !ADS.autoAds) && ADS.enabled && settings.adsConsent === 'accepted'"
+      v-if="(manual || !ADS.autoAds) && ADS.enabled && ADS.providerReady && ADS.provider === 'adsense' && settings.adsConsent === 'accepted'"
       ref="host"
       class="my-3"
     />
     <div
-      v-else-if="ADS.showPlaceholder && !((manual || !ADS.autoAds) && ADS.enabled && settings.adsConsent === 'accepted')"
+      v-else-if="ADS.showPlaceholder"
       class="my-3 flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-4 text-center dark:border-slate-700 dark:bg-slate-900/40"
     >
       <span class="text-[10px] font-semibold uppercase tracking-wider muted">

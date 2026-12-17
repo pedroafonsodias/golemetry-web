@@ -244,9 +244,9 @@ const en = {
     apiProxied: 'The browser calls this site\'s /api proxy. The upstream API key stays on the server and is never shipped to the browser.',
     ads: 'Advertising',
     adsEnabled: 'Ads enabled',
-    adsNote: 'Web ads use AdSense/Ad Manager. AdMob is mobile-only; the app IDs live in the Android project.',
+    adsNote: 'Web ads use Ezoic (or AdSense if configured). AdMob is mobile-only; the app IDs live in the Android project.',
     removeAdsTitle: 'Remove ads',
-    removeAdsText: 'Buy once and remove ads on your account. Today’s predictions stay unlocked without watching a video.',
+    removeAdsText: 'Buy once and remove ads on your account.',
     removeAdsDeviceNote: 'Saved to your account; sign in on another device to restore it.',
     accountTitle: 'Account',
     accountSignedIn: 'Signed in as {email}',
@@ -297,12 +297,19 @@ const en = {
   },
   ads: {
     label: 'Advertisement',
-    placeholder: 'Ad slot — add the real AdSense IDs later',
+    placeholder: 'Ad slot — configure a provider to fill it',
     consentTitle: 'Ads help keep GoLemetry free',
-    consentText: "Accept Google ads to load the ads and unlock today's predictions.",
+    consentText: 'Accept ads to support GoLemetry. Declining keeps every feature available.',
     accept: 'Accept',
     decline: 'Decline',
     privacy: 'Privacy policy',
+  },
+  footer: {
+    guide: 'Guide',
+    faq: 'FAQ',
+    about: 'About',
+    responsible: 'Responsible play',
+    privacy: 'Privacy',
   },
   unlock: {
     todayTitle: "Unlock Today's Predictions",
@@ -420,7 +427,7 @@ const pt = {
     apiBase: 'URL base da API', apiKey: 'Chave da API', apiProxied: 'O browser chama o proxy /api deste site. A chave da API fica no servidor e nunca é enviada para o browser.', ads: 'Publicidade', adsEnabled: 'Anúncios ativos',
     adsNote: 'Na web usamos AdSense/Ad Manager. O AdMob é só para mobile; os IDs da app ficam no projeto Android.',
     removeAdsTitle: 'Remover anúncios',
-    removeAdsText: 'Compra uma vez e remove os anúncios na tua conta. As previsões de hoje ficam desbloqueadas sem ver um vídeo.',
+    removeAdsText: 'Compra uma vez e remove os anúncios na tua conta.',
     removeAdsDeviceNote: 'Guardado na sua conta; inicie sessão noutro dispositivo para o restaurar.',
     accountTitle: 'Conta',
     accountSignedIn: 'Sessão iniciada como {email}',
@@ -460,7 +467,7 @@ const pt = {
   ads: {
     label: 'Publicidade', placeholder: 'Espaço de anúncio — adicionar os IDs reais mais tarde',
     consentTitle: 'Os anúncios mantêm a GoLemetry gratuita',
-    consentText: 'Aceita os anúncios Google para carregar os anúncios e desbloquear as previsões de hoje.',
+    consentText: 'Aceita anúncios para apoiar a GoLemetry. Recusar mantém todas as funcionalidades disponíveis.',
     accept: 'Aceitar', decline: 'Recusar', privacy: 'Política de privacidade',
   },
   unlock: {
@@ -574,7 +581,7 @@ const es = {
     adsEnabled: 'Anuncios activos',
     adsNote: 'En la web usamos AdSense/Ad Manager. AdMob es solo para móvil; los IDs de la app están en el proyecto Android.',
     removeAdsTitle: 'Quitar anuncios',
-    removeAdsText: 'Compra una vez y quita los anuncios en tu cuenta. Las predicciones de hoy quedan desbloqueadas sin ver un vídeo.',
+    removeAdsText: 'Compra una vez y quita los anuncios en tu cuenta.',
     removeAdsDeviceNote: 'Guardado en tu cuenta; inicia sesión en otro dispositivo para restaurarlo.',
     accountTitle: 'Cuenta',
     accountSignedIn: 'Sesión iniciada como {email}',
@@ -614,7 +621,7 @@ const es = {
   ads: {
     ...en.ads, label: 'Publicidad', placeholder: 'Espacio de anuncio — añadir los IDs reales más tarde',
     consentTitle: 'Los anuncios mantienen GoLemetry gratis',
-    consentText: 'Acepta los anuncios de Google para cargar los anuncios y desbloquear las predicciones de hoy.',
+    consentText: 'Acepta anuncios para apoyar a GoLemetry. Rechazarlos mantiene todas las funciones disponibles.',
     accept: 'Aceptar', decline: 'Rechazar', privacy: 'Política de privacidad',
   },
   unlock: {
@@ -727,7 +734,7 @@ const fr = {
     adsEnabled: 'Annonces activées',
     adsNote: 'Sur le web, nous utilisons AdSense/Ad Manager. AdMob est réservé au mobile ; les IDs de l’app sont dans le projet Android.',
     removeAdsTitle: 'Supprimer les publicités',
-    removeAdsText: 'Achetez une fois et supprimez les publicités sur votre compte. Les pronostics du jour restent débloqués sans regarder de vidéo.',
+    removeAdsText: 'Achetez une fois et supprimez les publicités sur votre compte.',
     removeAdsDeviceNote: 'Enregistré sur votre compte ; connectez-vous sur un autre appareil pour le restaurer.',
     accountTitle: 'Compte',
     accountSignedIn: 'Connecté en tant que {email}',
@@ -768,7 +775,7 @@ const fr = {
   ads: {
     ...en.ads, label: 'Publicité', placeholder: 'Emplacement publicitaire — ajouter les vrais IDs plus tard',
     consentTitle: 'Les annonces gardent GoLemetry gratuit',
-    consentText: 'Acceptez les annonces Google pour charger les publicités et débloquer les prévisions du jour.',
+    consentText: 'Acceptez les annonces pour soutenir GoLemetry. Refuser conserve toutes les fonctionnalités.',
     accept: 'Accepter', decline: 'Refuser', privacy: 'Politique de confidentialité',
   },
   unlock: {
@@ -881,7 +888,7 @@ const de = {
     adsEnabled: 'Anzeigen aktiv',
     adsNote: 'Im Web nutzen wir AdSense/Ad Manager. AdMob ist nur für Mobilgeräte; die App-IDs liegen im Android-Projekt.',
     removeAdsTitle: 'Werbung entfernen',
-    removeAdsText: 'Einmal kaufen und Werbung im Konto entfernen. Die heutigen Vorhersagen bleiben ohne Video freigeschaltet.',
+    removeAdsText: 'Einmal kaufen und Werbung im Konto entfernen.',
     removeAdsDeviceNote: 'In deinem Konto gespeichert; melde dich auf einem anderen Gerät an, um ihn wiederherzustellen.',
     accountTitle: 'Konto',
     accountSignedIn: 'Angemeldet als {email}',
@@ -922,7 +929,7 @@ const de = {
   ads: {
     ...en.ads, label: 'Werbung', placeholder: 'Werbeplatz — echte AdSense-IDs später eintragen',
     consentTitle: 'Werbung hält GoLemetry kostenlos',
-    consentText: 'Akzeptiere Google-Anzeigen, um die Anzeigen zu laden und die heutigen Vorhersagen freizuschalten.',
+    consentText: 'Akzeptiere Anzeigen, um GoLemetry zu unterstützen. Ablehnen lässt alle Funktionen verfügbar.',
     accept: 'Akzeptieren', decline: 'Ablehnen', privacy: 'Datenschutzerklärung',
   },
   unlock: {
@@ -1035,7 +1042,7 @@ const nl = {
     adsEnabled: 'Advertenties aan',
     adsNote: 'Op het web gebruiken we AdSense/Ad Manager. AdMob is alleen mobiel; de app-ID’s staan in het Android-project.',
     removeAdsTitle: 'Advertenties verwijderen',
-    removeAdsText: 'Koop één keer en verwijder advertenties op je account. De voorspellingen van vandaag blijven ontgrendeld zonder video.',
+    removeAdsText: 'Koop één keer en verwijder advertenties op je account.',
     removeAdsDeviceNote: 'Opgeslagen in je account; log op een ander apparaat in om het te herstellen.',
     accountTitle: 'Account',
     accountSignedIn: 'Aangemeld als {email}',
@@ -1076,7 +1083,7 @@ const nl = {
   ads: {
     ...en.ads, label: 'Advertentie', placeholder: 'Advertentieruimte — voeg later de echte AdSense-ID’s toe',
     consentTitle: 'Advertenties houden GoLemetry gratis',
-    consentText: 'Accepteer Google-advertenties om de advertenties te laden en de voorspellingen van vandaag te ontgrendelen.',
+    consentText: 'Accepteer advertenties om GoLemetry te steunen. Weigeren houdt alle functies beschikbaar.',
     accept: 'Accepteren', decline: 'Weigeren', privacy: 'Privacybeleid',
   },
   unlock: {

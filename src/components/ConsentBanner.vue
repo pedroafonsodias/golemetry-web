@@ -5,11 +5,15 @@ import { setAdsConsent, settings } from '@/store'
 function accept() {
   setAdsConsent('accepted')
 }
+
+function decline() {
+  setAdsConsent('declined')
+}
 </script>
 
 <template>
   <div
-    v-if="ADS.enabled && !settings.adsRemoved && settings.adsConsent !== 'accepted'"
+    v-if="ADS.enabled && ADS.providerReady && !settings.adsRemoved && settings.adsConsent === null"
     class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-4"
   >
     <div class="card mx-auto flex max-w-xl flex-col gap-3 p-4 shadow-xl">
@@ -25,9 +29,14 @@ function accept() {
           {{ $t('ads.privacy') }}
         </a>
       </div>
-      <button class="btn btn-primary w-full" type="button" @click="accept">
-        {{ $t('ads.accept') }}
-      </button>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost flex-1" type="button" @click="decline">
+          {{ $t('ads.decline') }}
+        </button>
+        <button class="btn btn-primary flex-1" type="button" @click="accept">
+          {{ $t('ads.accept') }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

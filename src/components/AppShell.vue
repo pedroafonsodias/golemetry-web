@@ -89,6 +89,15 @@ const current = computed(() => (route.name === 'match' ? 'matches' : route.name)
 
       <main class="mx-auto w-full max-w-6xl flex-1 px-3 pb-24 pt-3 sm:px-5 sm:pt-4 lg:pb-10">
         <slot />
+        <footer class="mt-8 border-t border-[var(--line)] pt-4 text-[11px] muted">
+          <nav class="flex flex-wrap gap-x-4 gap-y-1.5">
+            <a href="/guide.html" class="hover:underline">{{ $t('footer.guide') }}</a>
+            <a href="/faq.html" class="hover:underline">{{ $t('footer.faq') }}</a>
+            <a href="/about.html" class="hover:underline">{{ $t('footer.about') }}</a>
+            <a href="/responsible-gambling.html" class="hover:underline">{{ $t('footer.responsible') }}</a>
+            <a href="/privacy.html" class="hover:underline">{{ $t('footer.privacy') }}</a>
+          </nav>
+        </footer>
       </main>
 
       <nav

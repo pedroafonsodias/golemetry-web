@@ -2,9 +2,10 @@ import { computed, reactive } from 'vue'
 import { todayIso } from './format'
 
 /**
- * The daily rewarded-ad gate, mirroring the Android app: today's content is
- * locked until the user watches the ad (or ads are unavailable/declined, in
- * which case the app unlocks without a video). The unlock is per calendar day.
+ * Web content is always accessible: AdSense and other web networks do not
+ * allow rewarding ad views, and consent must never gate content. The Android
+ * app can still use AdMob rewarded ads. These exports are kept so existing
+ * views/store code continues to build while the reward modal is removed.
  */
 const KEY = 'golemetry.unlocked.v1'
 
@@ -34,9 +35,7 @@ export const unlockState = reactive({
 })
 
 export const unlockedToday = computed(
-  () =>
-    unlockState.adFree ||
-    (unlockState.date === clock.today && clock.today === todayIso()),
+  () => true,
 )
 
 /** Mirror the server-confirmed Remove ads entitlement into the gate. */
@@ -45,7 +44,7 @@ export function setAdFree(value: boolean) {
 }
 
 export function openReward() {
-  unlockState.rewardOpen = true
+  // Intentionally a no-op on web: no incentivized ad gate.
 }
 
 export function closeReward() {

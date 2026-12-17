@@ -4,7 +4,6 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/AppShell.vue'
 import AutoAds from '@/components/AutoAds.vue'
-import RewardAdModal from '@/components/RewardAdModal.vue'
 import ConsentBanner from '@/components/ConsentBanner.vue'
 import { completeRemoveAdsPurchase } from '@/lib/purchase'
 
@@ -57,7 +56,6 @@ onMounted(async () => {
     <RouterView />
   </AppShell>
   <AutoAds />
-  <RewardAdModal />
   <ConsentBanner />
   <div
     v-if="notice"
