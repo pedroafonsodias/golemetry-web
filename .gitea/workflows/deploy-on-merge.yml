@@ -71,6 +71,10 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
+          VITE_ADS_ENABLED: 'true'
+          VITE_AD_PROVIDER: adsense
+          VITE_AD_AUTO_ADS: 'true'
+          VITE_ADSENSE_CLIENT: ca-pub-4469564826374044
         run: |
           set -eu
           cd "$REPO_DIR"
