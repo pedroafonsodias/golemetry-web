@@ -7,7 +7,7 @@ import LockedCard from '@/components/LockedCard.vue'
 import { openReward, unlockedToday } from '@/lib/unlock'
 import type { BotStrategy, BotStrategyBet } from '@/api/types'
 import { buildRobotLedger, type RobotBet } from '@/lib/robot'
-import { fmtMoney, fmtOdds, fmtSignedMoney, formatDate, todayIso } from '@/lib/format'
+import { addDays, fmtMoney, fmtOdds, fmtSignedMoney, formatDate, isoDate, todayIso } from '@/lib/format'
 
 const { t, locale } = useI18n()
 
@@ -27,14 +27,16 @@ function readNumber(key: string, fallback: number): number {
 
 const startValue = ref(readNumber(START_KEY, 100))
 const startText = ref(String(startValue.value))
-const startDate = ref(localStorage.getItem(DATE_KEY) ?? '')
+const defaultStartDate = () => isoDate(addDays(new Date(), -6))
+const startDate = ref(localStorage.getItem(DATE_KEY) || defaultStartDate())
+const earliestDay = ref('')
 
 const firstDay = computed(() => {
   const days = Object.keys(strategy.value?.days ?? {})
   return days.length ? days.sort()[0] : ''
 })
 
-const effectiveStart = computed(() => startDate.value || firstDay.value || todayIso())
+const effectiveStart = computed(() => startDate.value || defaultStartDate())
 
 const ledger = computed(() =>
   buildRobotLedger(strategy.value, startValue.value, effectiveStart.value, todayIso()),
@@ -43,7 +45,6 @@ const ledger = computed(() =>
 const sortedDays = computed(() => [...ledger.value.days].reverse())
 
 watch(startValue, (value) => localStorage.setItem(START_KEY, String(value)))
-watch(startDate, (value) => localStorage.setItem(DATE_KEY, value))
 
 function commitStart() {
   const value = Number(startText.value.replace(',', '.'))
@@ -98,23 +99,29 @@ function dotClass(outcome: string): string {
   return 'bg-slate-300 dark:bg-slate-600'
 }
 
+let loadSeq = 0
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   error.value = false
   try {
-    const response = await getBotLedger()
+    const response = await getBotLedger(effectiveStart.value, todayIso())
+    if (seq !== loadSeq) return
     strategy.value = response.strategy ?? null
+    if (response.start) earliestDay.value = response.start
   } catch {
+    if (seq !== loadSeq) return
     error.value = true
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
 watch(
-  unlockedToday,
-  (unlocked) => {
-    if (unlocked && !strategy.value && !loading.value) void load()
+  [startDate, unlockedToday],
+  ([date, unlocked]) => {
+    localStorage.setItem(DATE_KEY, date)
+    if (unlocked) void load()
   },
   { immediate: true },
 )
@@ -155,7 +162,13 @@ watch(
       </label>
       <label class="flex flex-col gap-1 text-xs font-semibold">
         {{ t('robot.startDate') }}
-        <input v-model="startDate" type="date" class="input tabular" :max="todayIso()" :min="firstDay" />
+        <input
+          v-model="startDate"
+          type="date"
+          class="input tabular"
+          :max="todayIso()"
+          :min="earliestDay || firstDay"
+        />
       </label>
     </section>
 

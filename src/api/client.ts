@@ -177,6 +177,10 @@ export function getMetadata(ids: string[]): Promise<MetadataResponse> {
 }
 
 
-export function getBotLedger(): Promise<BotLedgerResponse> {
-  return request<BotLedgerResponse>('/bot/ledger', {}, { retries: 1, timeout: 30_000 })
+export function getBotLedger(start?: string, end?: string): Promise<BotLedgerResponse> {
+  return request<BotLedgerResponse>(
+    '/bot/ledger',
+    { start, end },
+    { retries: 1, timeout: 30_000 },
+  )
 }
