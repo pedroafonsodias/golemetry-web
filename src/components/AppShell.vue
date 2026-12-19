@@ -96,6 +96,14 @@ const current = computed(() => (route.name === 'match' ? 'matches' : route.name)
             <a href="/about.html" class="hover:underline">{{ $t('footer.about') }}</a>
             <a href="/responsible-gambling.html" class="hover:underline">{{ $t('footer.responsible') }}</a>
             <a href="/privacy.html" class="hover:underline">{{ $t('footer.privacy') }}</a>
+            <a
+              href="https://golemetry-mcp.nexumbra.eu"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:underline"
+            >
+              MCP API
+            </a>
           </nav>
         </footer>
       </main>
