@@ -1,5 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import { robotMessages } from '@/lib/robot-i18n'
+import { chatMessages } from '@/lib/chat-i18n'
 
 export const SUPPORTED_LOCALES = ['en', 'pt', 'es', 'fr', 'de', 'nl'] as const
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]
@@ -144,7 +145,7 @@ const en = {
   },
   ai: {
     title: 'AI Bets',
-    subtitle: 'Singles, accumulators and the assistant.',
+    subtitle: 'Singles and accumulators from today’s model.',
     assistant: 'Assistant',
     picks: 'AI picks',
     combos: 'Accumulators',
@@ -393,7 +394,7 @@ const pt = {
     days: 'dias', settled: 'resolvidas', percent: 'taxa de acerto', viewDay: 'Ver dia', rank: 'Posição',
   },
   ai: {
-    title: 'Apostas IA', subtitle: 'Simples, acumuladas e o assistente.', assistant: 'Assistente',
+    title: 'Apostas IA', subtitle: 'Simples e acumuladas do modelo de hoje.', assistant: 'Assistente',
     picks: 'Escolhas IA', combos: 'Acumuladas', singles: 'Simples', risk: 'Risco', market: 'Mercado',
     sort: 'Ordenar', safest: 'Mais segura', safe: 'Segura', balanced: 'Equilibrada', risky: 'Arriscada',
     riskiest: 'Mais arriscada', edge: 'Valor', addToSlip: 'Adicionar', custom: 'Acumulada personalizada',
@@ -546,7 +547,7 @@ const es = {
     percent: 'tasa de acierto', viewDay: 'Ver día', rank: 'Puesto',
   },
   ai: {
-    ...en.ai, title: 'Apuestas IA', subtitle: 'Simples, combinadas y el asistente.', assistant: 'Asistente',
+    ...en.ai, title: 'Apuestas IA', subtitle: 'Simples y combinadas del modelo de hoy.', assistant: 'Asistente',
     picks: 'Elecciones IA', combos: 'Combinadas', singles: 'Simples', risk: 'Riesgo', market: 'Mercado',
     sort: 'Ordenar', safest: 'Más segura', safe: 'Segura', balanced: 'Equilibrada', risky: 'Arriesgada',
     riskiest: 'Más arriesgada', edge: 'Valor', addToSlip: 'Añadir', custom: 'Combinada personalizada',
@@ -699,7 +700,7 @@ const fr = {
     days: 'jours', settled: 'réglés', percent: 'taux de réussite', viewDay: 'Voir le jour', rank: 'Rang',
   },
   ai: {
-    ...en.ai, title: 'Paris IA', subtitle: 'Simples, combinés et l’assistant.', assistant: 'Assistant',
+    ...en.ai, title: 'Paris IA', subtitle: 'Simples et combinés du modèle du jour.', assistant: 'Assistant',
     picks: 'Choix IA', combos: 'Combinés', singles: 'Simples', risk: 'Risque', market: 'Marché',
     sort: 'Trier', safest: 'Le plus sûr', safe: 'Sûr', balanced: 'Équilibré', risky: 'Risqué',
     riskiest: 'Le plus risqué', edge: 'Valeur', addToSlip: 'Ajouter', custom: 'Combiné personnalisé',
@@ -853,7 +854,7 @@ const de = {
     days: 'Tage', settled: 'abgerechnet', percent: 'Trefferquote', viewDay: 'Tag ansehen', rank: 'Platz',
   },
   ai: {
-    ...en.ai, title: 'KI-Wetten', subtitle: 'Einzelwetten, Kombis und der Assistent.', assistant: 'Assistent',
+    ...en.ai, title: 'KI-Wetten', subtitle: 'Einzelwetten und Kombis aus dem heutigen Modell.', assistant: 'Assistent',
     picks: 'KI-Tipps', combos: 'Kombis', singles: 'Einzel', risk: 'Risiko', market: 'Markt',
     sort: 'Sortieren', safest: 'Sicherste', safe: 'Sicher', balanced: 'Ausgeglichen', risky: 'Riskant',
     riskiest: 'Riskanteste', edge: 'Vorteil', addToSlip: 'Hinzufügen', custom: 'Eigene Kombi',
@@ -1007,7 +1008,7 @@ const nl = {
     days: 'dagen', settled: 'afgewikkeld', percent: 'trefferpercentage', viewDay: 'Dag bekijken', rank: 'Positie',
   },
   ai: {
-    ...en.ai, title: 'AI-weddenschappen', subtitle: 'Enkelvoudig, combinaties en de assistent.', assistant: 'Assistent',
+    ...en.ai, title: 'AI-weddenschappen', subtitle: 'Enkelvoudig en combinaties uit het model van vandaag.', assistant: 'Assistent',
     picks: 'AI-tips', combos: 'Combinaties', singles: 'Enkelvoudig', risk: 'Risico', market: 'Markt',
     sort: 'Sorteren', safest: 'Veiligst', safe: 'Veilig', balanced: 'Gebalanceerd', risky: 'Riskant',
     riskiest: 'Meest riskant', edge: 'Voordeel', addToSlip: 'Toevoegen', custom: 'Eigen combinatie',
@@ -1121,6 +1122,12 @@ for (const [code, extra] of Object.entries(robotMessages)) {
   if (!target) continue
   target.robot = extra.robot
   target.nav = { ...(target.nav as Record<string, unknown>), robot: extra.navRobot }
+}
+
+for (const [code, extra] of Object.entries(chatMessages)) {
+  const target = (messages as Record<string, Record<string, unknown>>)[code]
+  if (!target) continue
+  target.chat = extra.chat
 }
 
 export const i18n = createI18n({

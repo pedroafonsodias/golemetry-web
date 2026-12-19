@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/AppShell.vue'
+import AiChatWidget from '@/components/AiChatWidget.vue'
 import AutoAds from '@/components/AutoAds.vue'
 import ConsentBanner from '@/components/ConsentBanner.vue'
 import { completeRemoveAdsPurchase } from '@/lib/purchase'
@@ -57,6 +58,7 @@ onMounted(async () => {
   </AppShell>
   <AutoAds />
   <ConsentBanner />
+  <AiChatWidget />
   <div
     v-if="notice"
     class="pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center px-3 pt-[calc(0.75rem+env(safe-area-inset-top))]"

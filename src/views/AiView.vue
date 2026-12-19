@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Check, Plus, Sparkles, Trash2 } from '@lucide/vue'
+import { Check, Plus, Trash2 } from '@lucide/vue'
 import AdSlot from '@/components/AdSlot.vue'
 import AiBetCard from '@/components/AiBetCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -13,7 +13,6 @@ import {
   betAccuracy,
   buildCombos,
   buildSingles,
-  buildTargetCombo,
   comboAccuracy,
   comboOutcome,
   customComboEdge,
@@ -43,10 +42,6 @@ const market = ref('ALL')
 const sort = ref<AiSort>('ODDS_DESC')
 const query = ref('')
 const selectedKeys = ref<string[]>([])
-const assistantInput = ref('')
-const assistantRows = ref<AiBetRow[]>([])
-const assistantCombo = ref<AiComboRow | null>(null)
-const assistantMessage = ref('')
 const added = ref('')
 const visible = ref(30)
 const visibleCustom = ref(40)
@@ -62,7 +57,6 @@ const tabs = computed(() => [
   { value: 'singles', label: 'ai.singles' },
   { value: 'combos', label: 'ai.combos' },
   { value: 'custom', label: 'ai.custom' },
-  { value: 'assistant', label: 'ai.assistant' },
 ])
 
 const riskOptions = computed(() => [
@@ -173,90 +167,6 @@ function openMatch(row: AiBetRow) {
   })
 }
 
-function ask(prompt: string) {
-  assistantInput.value = prompt
-  assistantRows.value = []
-  assistantCombo.value = null
-  assistantMessage.value = ''
-  const text = prompt.toLowerCase()
-  const available = buildSingles(state.today, { risk: 3, market: 'ALL' })
-  if (!available.length) {
-    assistantMessage.value = 'ai.noPicks'
-    return
-  }
-
-  const legsMatch = text.match(/(\d+)\s*(?:leg|legs|fold|perna|pernas|pata|patas|selecc|selection)/)
-  const oddsMatch =
-    text.match(/(?:odds?|cota|cuota|quote|quota|wert|waarde)[^\d]{0,8}(\d+(?:[.,]\d+)?)/) ||
-    text.match(/(\d+(?:[.,]\d+)?)/)
-  const wantsValue = /value|valor|valeur|wert|waarde/.test(text)
-  const wantsCombo = /combo|acumul|acca|parlay|kombi|combin/.test(text)
-
-  if (legsMatch) {
-    const legs = Number(legsMatch[1])
-    const picked = buildTargetCombo(available, { legs })
-    if (!picked.length) {
-      assistantMessage.value = 'ai.noPicks'
-      return
-    }
-    assistantCombo.value = {
-      name: `${picked.length}-fold`,
-      odds: picked.reduce((total, row) => total * row.odds, 1),
-      probability: picked.reduce((total, row) => total * row.probability, 1),
-      legs: picked,
-    }
-    return
-  }
-
-  if (oddsMatch) {
-    const target = Number(oddsMatch[1].replace(',', '.'))
-    if (target > 1.5) {
-      const picked = buildTargetCombo(available, { targetOdds: target })
-      if (!picked.length) {
-        assistantMessage.value = 'ai.noPicks'
-        return
-      }
-      if (picked.length === 1) {
-        assistantRows.value = picked
-      } else {
-        assistantCombo.value = {
-          name: `${picked.length}-fold`,
-          odds: picked.reduce((total, row) => total * row.odds, 1),
-          probability: picked.reduce((total, row) => total * row.probability, 1),
-          legs: picked,
-        }
-      }
-      return
-    }
-  }
-
-  if (wantsValue) {
-    const best = [...available]
-      .sort((a, b) => b.probability - 1 / b.odds - (a.probability - 1 / a.odds))
-      .slice(0, wantsCombo ? 2 : 1)
-    if (best.length === 1) assistantRows.value = best
-    else {
-      assistantCombo.value = {
-        name: '2-fold',
-        odds: best.reduce((total, row) => total * row.odds, 1),
-        probability: best.reduce((total, row) => total * row.probability, 1),
-        legs: best,
-      }
-    }
-    return
-  }
-
-  const safest = [...available].sort((a, b) => b.probability - a.probability)[0]
-  assistantRows.value = [safest]
-}
-
-const quickPrompts = computed(() => [
-  { label: 'ai.safest', prompt: 'safest bet' },
-  { label: 'ai.bestValue', prompt: 'best value' },
-  { label: 'ai.targetOdds', prompt: 'safest for odds of 2' },
-  { label: 'ai.folds', prompt: '3 leg combo' },
-])
-
 </script>
 
 <template>
@@ -292,7 +202,7 @@ const quickPrompts = computed(() => [
       </div>
     </section>
 
-    <section v-if="tab !== 'assistant'" class="card space-y-2 p-3">
+    <section class="card space-y-2 p-3">
       <div class="flex flex-col gap-2 sm:flex-row">
         <select v-model="market" class="input sm:w-44">
           <option v-for="option in marketOptions" :key="option.value" :value="option.value">
@@ -463,71 +373,6 @@ const quickPrompts = computed(() => [
         >
           {{ $t('common.showMore') }} ({{ customPool.length - visiblePool.length }})
         </button>
-      </div>
-    </template>
-
-    <template v-else>
-      <section class="card p-3">
-        <div class="flex items-center gap-2">
-          <Sparkles :size="16" class="text-brand-600" />
-          <h2 class="text-sm font-bold">{{ $t('ai.assistant') }}</h2>
-        </div>
-        <p class="mt-1 text-[11px] muted">{{ $t('ai.assistantHint') }}</p>
-        <form class="mt-2 flex gap-2" @submit.prevent="ask(assistantInput)">
-          <input
-            v-model="assistantInput"
-            class="input flex-1"
-            :placeholder="$t('ai.assistantPlaceholder')"
-          />
-          <button type="submit" class="btn btn-primary">{{ $t('ai.build') }}</button>
-        </form>
-        <div class="mt-2 flex flex-wrap gap-1.5">
-          <button
-            v-for="prompt in quickPrompts"
-            :key="prompt.label"
-            type="button"
-            class="rounded-full border border-[var(--line)] px-2.5 py-1 text-[11px] font-semibold muted hover:border-brand-400"
-            @click="ask(prompt.prompt)"
-          >
-            {{ $t(prompt.label) }}
-          </button>
-        </div>
-      </section>
-
-      <div v-if="assistantMessage" class="card p-4 text-xs muted">{{ $t(assistantMessage) }}</div>
-
-      <div v-else-if="assistantCombo" class="space-y-2">
-        <article class="card p-3">
-          <div class="flex items-center gap-2">
-            <Pill variant="brand">{{ $t('ai.fold', { n: assistantCombo.legs.length }) }}</Pill>
-            <span class="text-sm font-black tabular">{{ fmtOdds(assistantCombo.odds) }}</span>
-            <span class="text-[11px] muted">{{ fmtPct(assistantCombo.probability) }}</span>
-            <button
-              type="button"
-              class="btn btn-primary ml-auto !px-2 !py-1 text-[11px]"
-              @click="addCombo(assistantCombo)"
-            >
-              <Plus :size="12" /> {{ $t('ai.register') }}
-            </button>
-          </div>
-          <ul class="mt-2 space-y-1">
-            <li v-for="leg in assistantCombo.legs" :key="legKey(leg)" class="flex items-center gap-2 text-[11px]">
-              <span class="min-w-0 flex-1 truncate">{{ leg.prediction.homeTeam }} v {{ leg.prediction.awayTeam }}</span>
-              <span class="muted">{{ $t(marketLabelKey(leg.type)) }}</span>
-              <span class="font-semibold tabular">{{ fmtOdds(leg.odds) }}</span>
-            </li>
-          </ul>
-        </article>
-      </div>
-
-      <div v-else-if="assistantRows.length" class="space-y-2">
-        <AiBetCard
-          v-for="row in assistantRows"
-          :key="legKey(row)"
-          :row="row"
-          @add="addSingle(row)"
-          @open="openMatch(row)"
-        />
       </div>
     </template>
 
