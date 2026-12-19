@@ -14,19 +14,19 @@
     "deploy": "bash scripts/deploy-cdn.sh"
   },
   "dependencies": {
-    "@lucide/vue": "^1.93.0",
-    "vue": "^3.5.47",
+    "@lucide/vue": "^1.94.0",
+    "vue": "^3.5.48",
     "vue-i18n": "^11.5.2",
     "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.8",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.2"
+    "vue-tsc": "^3.4.3"
   }
 }
