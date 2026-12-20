@@ -6,6 +6,11 @@ export interface AiBetRow {
   type: string
   odds: number
   probability: number
+  modelProbability?: number
+  fairProbability?: number | null
+  probabilitySource?: 'market' | 'model'
+  oddsSource?: 'market' | 'model'
+  marketPriced?: boolean
   rationale?: string
   riskLabel?: string
   riskScore: number
@@ -92,21 +97,39 @@ export function buildSingles(
   const query = options.query?.trim().toLowerCase() ?? ''
   const rows: AiBetRow[] = []
 
+  const marketSources = new Set(['best', 'football-data.co.uk'])
   for (const p of predictions) {
     if (query) {
       const haystack = `${p.homeTeam} ${p.awayTeam} ${p.league} ${p.country ?? ''}`.toLowerCase()
       if (!haystack.includes(query)) continue
+    }
+    const suggestedByType = new Map<string, { source?: string; fairProbability?: number | null }>()
+    for (const s of p.suggestedBets ?? []) {
+      const key = s.type?.trim().toUpperCase()
+      if (key && !suggestedByType.has(key)) suggestedByType.set(key, s)
     }
     for (const bet of p.aiRecommendedBets ?? []) {
       if (!bet.type || !bet.odds || bet.odds <= 1) continue
       const score = bet.risk?.score ?? 3
       if (score !== risk) continue
       if (market !== 'ALL' && marketGroup(bet.type) !== market) continue
+      const suggested = suggestedByType.get(bet.type.trim().toUpperCase())
+      const fair = Number(bet.fairProbability ?? suggested?.fairProbability ?? 0)
+      const fairProbability = Number.isFinite(fair) && fair > 0 && fair <= 1.001 ? fair : null
+      const source = String(suggested?.source ?? '').trim().toLowerCase()
+      const modelProbability = Number(bet.probability)
+      const probability = fairProbability ?? modelProbability
+      const marketPriced = fairProbability != null || marketSources.has(source)
       rows.push({
         prediction: p,
         type: bet.type,
         odds: bet.odds,
-        probability: bet.probability,
+        probability,
+        modelProbability,
+        fairProbability,
+        probabilitySource: fairProbability != null ? 'market' : 'model',
+        oddsSource: marketPriced ? 'market' : 'model',
+        marketPriced,
         rationale: bet.rationale,
         riskLabel: bet.risk?.label,
         riskScore: score,
@@ -307,25 +330,78 @@ export function buildTargetCombo(
   pool: AiBetRow[],
   options: { targetOdds?: number | null; legs?: number | null } = {},
 ): AiBetRow[] {
-  const sorted = [...pool].sort((a, b) => b.probability - a.probability)
-  if (options.targetOdds && options.targetOdds > 1) {
-    const picked: AiBetRow[] = []
-    let odds = 1
-    for (const row of sorted) {
-      if (picked.some((leg) => leg.prediction.matchId === row.prediction.matchId)) continue
-      picked.push(row)
-      odds *= row.odds
-      if (odds >= options.targetOdds || picked.length >= CUSTOM_COMBO_MAX_LEGS) break
-    }
-    return picked.length >= CUSTOM_COMBO_MIN_LEGS ? picked : []
-  }
-  const legs = options.legs ?? 3
-  if (legs < CUSTOM_COMBO_MIN_LEGS || legs > CUSTOM_COMBO_MAX_LEGS) return []
-  const picked: AiBetRow[] = []
+  const sorted = [...pool]
+    .filter((row) => row.odds > 1 && row.probability > 0)
+    .sort((a, b) => b.probability - a.probability)
+  const unique: AiBetRow[] = []
+  const seen = new Set<string>()
   for (const row of sorted) {
-    if (picked.some((leg) => leg.prediction.matchId === row.prediction.matchId)) continue
-    picked.push(row)
-    if (picked.length >= legs) break
+    const mid = row.prediction.matchId
+    if (!mid || seen.has(mid)) continue
+    seen.add(mid)
+    unique.push(row)
   }
-  return picked.length === legs ? picked : []
+  const target = options.targetOdds && options.targetOdds > 1 ? options.targetOdds : null
+  if (!target) {
+    const legs = options.legs ?? 3
+    if (legs < CUSTOM_COMBO_MIN_LEGS || legs > CUSTOM_COMBO_MAX_LEGS) return []
+    return unique.slice(0, legs).length === legs ? unique.slice(0, legs) : []
+  }
+
+  const score = (odds: number, probability: number): number => {
+    const diff = Math.abs(Math.log(odds / target))
+    if (odds >= target * 0.9 && odds <= target * 1.15) return 10 + probability
+    if (odds >= target * 0.85 && odds <= target * 1.6) return probability
+    return -100 - diff
+  }
+  let best: AiBetRow[] = []
+  let bestScore = -1e18
+  let bestDiff = Number.POSITIVE_INFINITY
+  const consider = (picked: AiBetRow[], odds: number, probability: number) => {
+    if (picked.length < CUSTOM_COMBO_MIN_LEGS) return
+    const s = score(odds, probability)
+    const diff = Math.abs(Math.log(odds / target))
+    if (s > bestScore || (s === bestScore && diff < bestDiff)) {
+      best = picked
+      bestScore = s
+      bestDiff = diff
+    }
+  }
+
+  // Best probability pair in the target band (exhaustive; candidate pool is
+  // small per day).
+  for (let i = 0; i < unique.length; i++) {
+    for (let j = i + 1; j < unique.length; j++) {
+      const odds = unique[i].odds * unique[j].odds
+      consider([unique[i], unique[j]], odds, unique[i].probability * unique[j].probability)
+    }
+  }
+  // Greedy high-probability prefixes, then trim legs while still near target.
+  const maxLegs = Math.min(6, unique.length)
+  for (let n = 2; n <= maxLegs; n++) {
+    const picked = unique.slice(0, n)
+    let odds = picked.reduce((total, leg) => total * leg.odds, 1)
+    let guard = 0
+    while (picked.length > CUSTOM_COMBO_MIN_LEGS && guard++ < 12) {
+      let removeAt = -1
+      let bestRemaining = -1e18
+      let bestProbability = -1e18
+      for (let i = 0; i < picked.length; i++) {
+        const remaining = picked.filter((_, idx) => idx !== i)
+        const remainingOdds = remaining.reduce((total, leg) => total * leg.odds, 1)
+        const remainingProbability = remaining.reduce((total, leg) => total * leg.probability, 1)
+        if (remainingOdds >= target * 0.9 && (remainingProbability > bestProbability || (remainingProbability === bestProbability && remainingOdds > bestRemaining))) {
+          removeAt = i
+          bestRemaining = remainingOdds
+          bestProbability = remainingProbability
+        }
+      }
+      if (removeAt < 0) break
+      picked.splice(removeAt, 1)
+      odds = picked.reduce((total, leg) => total * leg.odds, 1)
+    }
+    const probability = picked.reduce((total, leg) => total * leg.probability, 1)
+    consider(picked, odds, probability)
+  }
+  return best
 }

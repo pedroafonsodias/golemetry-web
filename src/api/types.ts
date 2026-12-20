@@ -8,6 +8,7 @@ export interface SuggestedBet {
   odds: number
   confidence?: number
   source?: string
+  fairProbability?: number | null
 }
 
 export interface AiRisk {
@@ -22,6 +23,7 @@ export interface AiRecommendedBet {
   probability: number
   rationale?: string
   risk?: AiRisk
+  fairProbability?: number | null
 }
 
 export interface NewsImpact {
