@@ -16,7 +16,7 @@
   "dependencies": {
     "@lucide/vue": "^1.94.0",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.5.2",
+    "vue-i18n": "^11.5.3",
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
@@ -25,7 +25,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.4"
   }
