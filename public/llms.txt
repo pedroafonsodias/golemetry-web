@@ -1,0 +1,25 @@
+# GoLemetry Web
+
+> The web client for GoLemetry AI football predictions, Top 5 picks, AI bets and bankroll tools.
+
+GoLemetry Web is a responsive single-page app for football predictions, daily Top 5 picks, AI betting analysis, robot ledger, match pages and bankroll tools.
+
+## Pages
+
+- [Home](https://golemetry-web.nexumbra.eu/)
+- [Matches](https://golemetry-web.nexumbra.eu/matches)
+- [Top 5 picks](https://golemetry-web.nexumbra.eu/top5)
+- [AI picks](https://golemetry-web.nexumbra.eu/ai)
+- [Robot ledger](https://golemetry-web.nexumbra.eu/robot)
+- [Guide](https://golemetry-web.nexumbra.eu/guide.html)
+- [FAQ](https://golemetry-web.nexumbra.eu/faq.html)
+- [About](https://golemetry-web.nexumbra.eu/about.html)
+- [Responsible gambling](https://golemetry-web.nexumbra.eu/responsible-gambling.html)
+- [Privacy policy](https://golemetry-web.nexumbra.eu/privacy.html)
+
+## Machine-readable
+
+- Sitemap: https://golemetry-web.nexumbra.eu/sitemap.xml
+- LLMs index: https://golemetry-web.nexumbra.eu/llms.txt
+- Full text: https://golemetry-web.nexumbra.eu/llms-full.txt
+- Parent hub: https://nexumbra.eu/llms.txt

@@ -1,0 +1,99 @@
+# GoLemetry Web
+
+> The web client for GoLemetry AI football predictions, Top 5 picks, AI bets and bankroll tools.
+
+GoLemetry Web is a responsive single-page app for football predictions, daily Top 5 picks, AI betting analysis, robot ledger, match pages and bankroll tools.
+
+## Pages
+
+- [Home](https://golemetry-web.nexumbra.eu/)
+- [Matches](https://golemetry-web.nexumbra.eu/matches)
+- [Top 5 picks](https://golemetry-web.nexumbra.eu/top5)
+- [AI picks](https://golemetry-web.nexumbra.eu/ai)
+- [Robot ledger](https://golemetry-web.nexumbra.eu/robot)
+- [Guide](https://golemetry-web.nexumbra.eu/guide.html)
+- [FAQ](https://golemetry-web.nexumbra.eu/faq.html)
+- [About](https://golemetry-web.nexumbra.eu/about.html)
+- [Responsible gambling](https://golemetry-web.nexumbra.eu/responsible-gambling.html)
+- [Privacy policy](https://golemetry-web.nexumbra.eu/privacy.html)
+
+## Machine-readable
+
+- Sitemap: https://golemetry-web.nexumbra.eu/sitemap.xml
+- LLMs index: https://golemetry-web.nexumbra.eu/llms.txt
+- Full text: https://golemetry-web.nexumbra.eu/llms-full.txt
+- Parent hub: https://nexumbra.eu/llms.txt
+
+
+## Source notes
+
+# Golemetry Web
+
+The web client for **Golemetry** — the same AI football predictions, daily Top 5, AI bets and
+bankroll tools as the Android app, in a responsive single-page app that works on phones, tablets
+and desktops.
+
+## Features
+
+- **Today hub** — yesterday / last-7-days / Top 5 accuracy with a per-day bar chart, today's
+  ranked Top 5, favourite-league form and a track record.
+- **Matches** — date strip with calendar jump, search, league filter, status chips
+  (all / my leagues / with prediction / finished) and collapsible league sections.
+- **Match detail** — 1X2, over/under, BTTS and corners probabilities, bookmaker/model odds,
+  AI-recommended bets with risk labels, expected goals, analysis and news impact.
+- **Top 5** — today's five picks plus a collapsible history with green/red result dots and the
+  canonical record.
+- **AI Bets** — singles and 2/3/4-fold accumulators, risk/market/sort filters, a custom
+  accumulator builder (2–10 legs, combined odds, AI probability and edge) and an assistant that
+  answers "safest for odds of 2", "best value" or "3-leg combo".
+- **Robot** — the backend-decided compounding bankroll: full history, start value/date,
+  per-day record with the same green/red dots as Top 5, and expandable days showing every bet.
+- **Settings** — six languages (EN/PT/ES/FR/DE/NL), light/dark/system theme, favourite leagues,
+  API configuration, ad consent and local-data reset.
+- **Responsive** — bottom navigation on phones, sidebar on desktop, safe-area aware, installable
+  as a PWA.
+
+Bets, bookmarks and preferences live in the browser (`localStorage`); no account is required.
+
+## Stack
+
+Vue 3 · TypeScript · Vite · Tailwind CSS 4 · vue-router · vue-i18n · lucide icons · Vitest.
+
+## Quick start
+
+
+
+The key stays in the Vite dev proxy; it is never bundled. Production uses the same-origin `/api`
+proxy, which injects the key at CloudFront.
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on `:5173` |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run typecheck` | `vue-tsc --noEmit` |
+| `npm test` | Vitest unit tests (prediction/accuracy/bankroll logic) |
+
+## API
+
+The client uses the same endpoints as the Android app:
+
+- `GET /predictions?date=…&includeLowConfidence=true`
+- `GET /predictions/top?date=…&limit=5`
+- `GET /leagues?date=…`
+- `GET /metadata?ids=…` (fallback; logos use the API-Sports CDN)
+
+`VITE_API_BASE` defaults to `https://golemetry.nexumbra.eu`.
+
+## Remove ads (web)
+
+The web sells the same one-time **Remove ads** product as the Android app, at
+**1,19 EUR**. The backend creates a Stripe Checkout Session for the linked
+account; the price is `price_1UkWb20y8ffU1RYXPwRnZ5tP` (one-time, EUR, tax
+inclusive).
+
+Browsing stays anonymous. **Buying requires an account**: the web sends the
+visitor through the shared Nexumbra Cognito Hosted UI (Google or email/password)
+before opening Stripe, so the purchase can be restored on ano
