@@ -16,40 +16,51 @@ if [ ! -f "$DIST_DIR/index.html" ]; then
   exit 1
 fi
 
-BUCKET="$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
-  --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text)"
-DISTRIBUTION="$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
-  --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text)"
+STACK_OUTPUTS="$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
+  --query "Stacks[0].Outputs[?OutputKey=='BucketName'||OutputKey=='DistributionId'].[OutputKey,OutputValue]" \
+  --output text)"
+BUCKET="$(printf '%s\n' "$STACK_OUTPUTS" | awk '$1 == "BucketName" { print $2; exit }')"
+DISTRIBUTION="$(printf '%s\n' "$STACK_OUTPUTS" | awk '$1 == "DistributionId" { print $2; exit }')"
 
 if [ -z "$BUCKET" ] || [ "$BUCKET" = "None" ] || [ -z "$DISTRIBUTION" ] || [ "$DISTRIBUTION" = "None" ]; then
   echo "could not read BucketName/DistributionId from stack $STACK" >&2
   exit 1
 fi
 
-# Hashed assets are immutable; the shell and manifest are not.
+# Hashed assets are immutable and content-addressed, so --size-only skips
+# re-uploading unchanged files on slow links. Unhashed root files are
+# excluded here and uploaded below with short cache headers; new files added
+# under public/ (including subdirectories) are picked up automatically.
 aws s3 sync "$DIST_DIR/" "s3://$BUCKET/" --delete \
   --exclude "*.html" \
   --exclude "manifest.webmanifest" \
   --exclude "icon.svg" \
   --exclude "icon-192.png" \
   --exclude "icon-512.png" \
+  --exclude "logo.png" \
   --exclude "ads.txt" \
   --exclude "app-ads.txt" \
   --exclude "robots.txt" \
   --exclude "sitemap.xml" \
+  --exclude "llms.txt" \
+  --exclude "llms-full.txt" \
   --exclude "favicon.ico" \
+  --size-only \
   --cache-control "public,max-age=31536000,immutable" \
   --only-show-errors
 
-for file in index.html privacy.html guide.html faq.html about.html responsible-gambling.html manifest.webmanifest icon.svg icon-192.png icon-512.png favicon.ico ads.txt app-ads.txt robots.txt sitemap.xml; do
-  [ -f "$DIST_DIR/$file" ] || continue
+# Small unhashed root files are always uploaded (cache headers vary per
+# file). Run them in parallel: on a slow uplink per-request latency dominates.
+export DIST_DIR BUCKET
+find "$DIST_DIR" -maxdepth 1 -type f -printf '%f\n' | while IFS= read -r file; do
   case "$file" in
-    index.html | privacy.html | guide.html | faq.html | about.html | responsible-gambling.html) cache="public,max-age=300" ;;
-    manifest.webmanifest | ads.txt | app-ads.txt | robots.txt | sitemap.xml) cache="public,max-age=300" ;;
+    *.html | manifest.webmanifest | ads.txt | app-ads.txt | robots.txt | sitemap.xml | llms.txt | llms-full.txt) cache="public,max-age=300" ;;
     *) cache="public,max-age=86400" ;;
   esac
-  aws s3 cp "$DIST_DIR/$file" "s3://$BUCKET/$file" --cache-control "$cache" --only-show-errors
-done
+  printf '%s\t%s\n' "$file" "$cache"
+done | xargs -r -P 4 -n 2 bash -c '
+  aws s3 cp "$DIST_DIR/$1" "s3://$BUCKET/$1" --cache-control "$2" --only-show-errors
+' _
 
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" >/dev/null
 echo "deployed to https://golemetry-web.nexumbra.eu (bucket $BUCKET, distribution $DISTRIBUTION)"
